@@ -58,7 +58,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-amazon-ses | Amazon SES | 0.1.8 | 7 | 0 |  |
 | @activepieces/piece-amazon-sns | Amazon SNS | 0.1.8 | 1 | 0 |  |
 | @activepieces/piece-amazon-sqs | Amazon SQS | 0.2.3 | 17 | 1 |  |
-| @activepieces/piece-amazon-textract | AWS Textract | 0.4.2 | 5 | 0 |  |
+| @activepieces/piece-amazon-textract | AWS Textract | 0.4.3 | 5 | 0 |  |
 | @activepieces/piece-aminos | Aminos | 0.1.8 | 1 | 0 |  |
 | @activepieces/piece-ampeco | AMPECO | 0.3.4 | 377 | 1 |  |
 | @activepieces/piece-anyhook-graphql | AnyHook GraphQL | 0.1.8 | 0 | 1 |  |
