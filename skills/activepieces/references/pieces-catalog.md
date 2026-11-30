@@ -67,7 +67,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-apify | Apify | 0.4.4 | 6 | 2 |  |
 | @activepieces/piece-apitable | AITable | 0.5.5 | 4 | 1 |  |
 | @activepieces/piece-apitemplate-io | APITemplate.io | 0.3.4 | 8 | 0 |  |
-| @activepieces/piece-apollo | Apollo | 0.2.3 | 7 | 0 |  |
+| @activepieces/piece-apollo | Apollo | 0.3.0 | 7 | 0 |  |
 | @activepieces/piece-appfollow | AppFollow | 0.2.4 | 3 | 2 |  |
 | @activepieces/piece-approval | Approval (Legacy) | 0.2.3 | 2 | 0 |  |
 | @activepieces/piece-asana | Asana | 0.8.2 | 2 | 0 |  |
@@ -101,7 +101,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-bigin-by-zoho | Bigin by Zoho CRM | 0.2.2 | 18 | 9 |  |
 | @activepieces/piece-bika | Bika.ai | 0.3.2 | 7 | 0 |  |
 | @activepieces/piece-billplz | Billplz | 0.0.10 | 2 | 1 |  |
-| @activepieces/piece-binance | Binance | 0.5.2 | 10 | 0 |  |
+| @activepieces/piece-binance | Binance | 0.6.0 | 10 | 0 |  |
 | @activepieces/piece-bitly | Bitly | 0.2.4 | 6 | 1 |  |
 | @activepieces/piece-blackbaud | Blackbaud | 0.3.0 | 5 | 0 |  |
 | @activepieces/piece-bland-ai | Bland AI | 0.2.4 | 4 | 0 |  |
@@ -261,7 +261,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-fillout-forms | Fillout Forms | 0.2.3 | 4 | 1 |  |
 | @activepieces/piece-fireberry | Fireberry | 0.2.2 | 4 | 1 |  |
 | @activepieces/piece-firecrawl | Firecrawl | 0.7.4 | 6 | 0 |  |
-| @activepieces/piece-fireflies-ai | Fireflies.ai | 0.2.2 | 6 | 2 |  |
+| @activepieces/piece-fireflies-ai | Fireflies.ai | 0.2.3 | 6 | 2 |  |
 | @activepieces/piece-flipando | Flipando AI | 0.1.4 | 5 | 0 |  |
 | @activepieces/piece-fliqr-ai | Fliqr AI | 0.2.3 | 3 | 0 |  |
 | @activepieces/piece-floqer | Floqer | 0.1.3 | 4 | 0 |  |
@@ -336,7 +336,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-grok-xai | Grok by xAI | 0.2.3 | 5 | 0 |  |
 | @activepieces/piece-groq | Groq | 0.6.2 | 4 | 0 |  |
 | @activepieces/piece-guidelite | GuideLite | 0.2.3 | 2 | 1 |  |
-| @activepieces/piece-hackernews | Hacker News | 0.5.2 | 2 | 0 |  |
+| @activepieces/piece-hackernews | Hacker News | 0.6.0 | 2 | 0 |  |
 | @activepieces/piece-harvest | Harvest | 0.2.2 | 11 | 0 |  |
 | @activepieces/piece-hashi-corp-vault | HashiCorp Vault | 0.1.2 | 5 | 0 |  |
 | @activepieces/piece-hastewire | Hastewire | 0.1.8 | 2 | 0 |  |
@@ -371,7 +371,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-intercom | Intercom | 0.9.5 | 26 | 22 |  |
 | @activepieces/piece-intruder | Intruder | 0.1.2 | 6 | 0 |  |
 | @activepieces/piece-invoiceninja | Invoice Ninja | 0.5.4 | 10 | 0 |  |
-| @activepieces/piece-jina-ai | Jina AI | 0.2.3 | 6 | 0 |  |
+| @activepieces/piece-jina-ai | Jina AI | 0.3.0 | 6 | 0 |  |
 | @activepieces/piece-jira-cloud | Jira Cloud | 0.6.5 | 17 | 9 |  |
 | @activepieces/piece-jira-data-center | Jira Data Center | 0.2.2 | 16 | 3 |  |
 | @activepieces/piece-jira-service-management | Jira Service Management | 0.0.3 | 13 | 1 |  |
@@ -459,7 +459,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-microsoft-copilot | Microsoft 365 Copilot | 0.2.6 | 3 | 0 |  |
 | @activepieces/piece-microsoft-dynamics-365-business-central | Microsoft Dynamics 365 Business Central | 0.3.3 | 6 | 1 |  |
 | @activepieces/piece-microsoft-dynamics-crm | Microsoft Dynamics CRM | 0.5.2 | 26 | 5 |  |
-| @activepieces/piece-microsoft-excel-365 | Microsoft Excel 365 | 0.9.1 | 33 | 4 |  |
+| @activepieces/piece-microsoft-excel-365 | Microsoft Excel 365 | 0.10.0 | 33 | 4 |  |
 | @activepieces/piece-microsoft-onedrive | Microsoft OneDrive | 0.6.3 | 6 | 1 |  |
 | @activepieces/piece-microsoft-onenote | Microsoft OneNote | 0.5.2 | 7 | 1 |  |
 | @activepieces/piece-microsoft-outlook | Microsoft Outlook | 0.7.9 | 12 | 3 |  |
@@ -467,7 +467,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-microsoft-power-bi | Microsoft Power BI | 0.4.5 | 9 | 0 |  |
 | @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.5.4 | 16 | 8 |  |
 | @activepieces/piece-microsoft-sql-server | Microsoft SQL Server | 0.2.1 | 7 | 1 |  |
-| @activepieces/piece-microsoft-teams | Microsoft Teams | 0.9.0 | 16 | 4 |  |
+| @activepieces/piece-microsoft-teams | Microsoft Teams | 0.10.0 | 16 | 4 |  |
 | @activepieces/piece-microsoft-teams-bot | Microsoft Teams Bot | 0.1.2 | 1 | 0 |  |
 | @activepieces/piece-microsoft-todo | Microsoft To Do | 0.5.5 | 13 | 4 |  |
 | @activepieces/piece-millionverifier | MillionVerifier | 0.2.2 | 2 | 0 |  |
@@ -578,7 +578,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-qdrant | Qdrant | 0.4.1 | 8 | 0 |  |
 | @activepieces/piece-qrcode | QR Code | 0.1.2 | 1 | 0 |  |
 | @activepieces/piece-quaderno | Quaderno | 0.1.2 | 5 | 0 |  |
-| @activepieces/piece-queue | Queue | 0.2.2 | 5 | 0 |  |
+| @activepieces/piece-queue | Queue | 0.3.0 | 5 | 0 |  |
 | @activepieces/piece-quickbase | Quickbase | 0.2.3 | 7 | 2 |  |
 | @activepieces/piece-quickbooks | Quickbooks Online | 0.3.5 | 13 | 8 |  |
 | @activepieces/piece-quickbooks-desktop-conductor | QuickBooks Desktop (via Conductor) | 0.1.4 | 8 | 2 |  |
@@ -637,7 +637,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sendinblue | Brevo | 0.6.2 | 7 | 8 |  |
 | @activepieces/piece-sendpulse | SendPulse | 0.2.4 | 6 | 3 |  |
 | @activepieces/piece-sendr | Sendr | 0.1.2 | 19 | 4 |  |
-| @activepieces/piece-sendy | Sendy | 0.1.8 | 10 | 0 |  |
+| @activepieces/piece-sendy | Sendy | 0.1.9 | 10 | 0 |  |
 | @activepieces/piece-senja | Senja | 0.2.4 | 6 | 1 |  |
 | @activepieces/piece-serp-api | SerpApi | 0.2.3 | 4 | 0 |  |
 | @activepieces/piece-serpstat | Serpstat | 0.2.2 | 3 | 0 |  |
@@ -670,7 +670,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-smtp | SMTP | 0.5.2 | 1 | 0 |  |
 | @activepieces/piece-snowflake | Snowflake | 0.4.2 | 14 | 5 |  |
 | @activepieces/piece-soap | SOAP | 0.1.7 | 1 | 0 |  |
-| @activepieces/piece-socialkit | Socialkit | 0.2.2 | 5 | 0 |  |
+| @activepieces/piece-socialkit | Socialkit | 0.2.3 | 5 | 0 |  |
 | @activepieces/piece-softr | Softr | 0.3.3 | 28 | 1 |  |
 | @activepieces/piece-sofya | Sofya | 0.1.3 | 5 | 0 |  |
 | @activepieces/piece-sperse | Sperse | 0.1.9 | 6 | 3 |  |
