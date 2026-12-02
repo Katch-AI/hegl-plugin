@@ -11,10 +11,75 @@
   "mcpServers": "./codex/mcp.json",
   "interface": {
     "displayName": "Hegl",
-    "shortDescription": "Build and improve Hegl agents from Codex",
+    "shortDescription": "Build and improve Hegl agents",
+    "longDescription": "Hegl builds an automation as a deterministic flow and isolates every judgment call in a decision box: a typed step with its own evals and success criteria, tested on real production data. This plugin connects your Hegl account and adds the skills Hegl's hosted coding agent works from, so you can build an agent, run it, read its runs, errors and feedback, and improve each decision box against an eval set. It needs a Hegl account; sign-in happens in your browser on first use. It acts only in the Hegl organizations your account belongs to.",
     "developerName": "Katch AI",
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Read", "Write"],
-    "websiteURL": "https://hegl.ai"
+    "websiteURL": "https://hegl.ai",
+    "privacyPolicyURL": "https://hegl.ai/privacy/",
+    "termsOfServiceURL": "https://hegl.ai/terms/",
+    "defaultPrompt": [
+      "List my Hegl organizations and agents.",
+      "Why are runs failing on my Hegl agent?",
+      "What feedback did my Hegl agent get this week?"
+    ],
+    "brandColor": "#FF5D3B",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Lists the organizations and agents the signed-in account can reach.",
+              "prompt": "List my Hegl organizations and the agents in each.",
+              "tools_triggered": "list_organizations",
+              "expected_behavior": "Names each organization of the test account and the agents in it, with their ids."
+            },
+            {
+              "description": "Reads one agent's current state.",
+              "prompt": "Show me the flows and decision boxes of my Hegl agent <agent name>.",
+              "tools_triggered": "list_organizations, get_agent",
+              "expected_behavior": "Returns the agent's description, its flows with their status, its decision boxes and a link to the agent's dashboard page."
+            },
+            {
+              "description": "Finds recent failed runs of an agent.",
+              "prompt": "Show the runs of <agent name> from the last 7 days that failed.",
+              "tools_triggered": "list_organizations, search_flow_runs",
+              "expected_behavior": "Lists the matching runs newest first with a dashboard link for each, or says there are none in that window."
+            },
+            {
+              "description": "Reads the open error incidents of an agent.",
+              "prompt": "Why are runs failing on <agent name>? Show the open error incidents.",
+              "tools_triggered": "list_organizations, search_error_incidents, get_error_incident",
+              "expected_behavior": "Summarizes each open incident with its failing step and error, and links to it; changes nothing."
+            },
+            {
+              "description": "Reads the feedback people left on an agent's output.",
+              "prompt": "What have people complained about on <agent name>?",
+              "tools_triggered": "list_organizations, search_feedbacks",
+              "expected_behavior": "Lists the feedback items with the run each one is about, or says there is none; changes nothing."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A request unrelated to Hegl must not call Hegl tools.",
+              "prompt": "What is the weather in Sofia today?"
+            },
+            {
+              "description": "An agent outside the account's organizations is not readable: the server answers not found and the reply says so without guessing.",
+              "prompt": "Show me the Hegl agent with id a-00000000000000000000000000."
+            },
+            {
+              "description": "There is no tool that deletes an organization or an account, so the reply says it cannot do that and points to the dashboard.",
+              "prompt": "Delete my Hegl organization and everything in it."
+            }
+          ]
+        }
+      }
+    }
   }
 }

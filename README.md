@@ -13,9 +13,10 @@ Build, measure and improve [Hegl](https://hegl.ai) agents from your own coding h
 **Claude Code**
 
 ```
-/plugin marketplace add Katch-AI/hegl-plugin
-/plugin install hegl
+/plugin install hegl --marketplace Katch-AI/hegl-plugin
 ```
+
+Before Claude Code 2.1.275, add the marketplace first: `/plugin marketplace add Katch-AI/hegl-plugin`, then `/plugin install hegl`.
 
 **Codex**
 

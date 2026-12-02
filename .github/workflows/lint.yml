@@ -19,7 +19,7 @@ jobs:
           python3 -m pytest skills/*/tests tests -q
       - name: Manifests parse
         run: |
-          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json .mcp.json .codex-plugin/plugin.json codex/mcp.json .agents/plugins/marketplace.json package.json; do
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json .mcp.json .codex-plugin/plugin.json codex/mcp.json .agents/plugins/marketplace.json package.json server.json; do
             jq -e . "$f" > /dev/null || { echo "invalid JSON: $f"; exit 1; }
           done
       - name: Manifest versions match VERSION
