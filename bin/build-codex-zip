@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Usage: bin/build-codex-zip [out.zip] -- packs the plugin for OpenAI's plugin directory,
+# which refuses lifecycle hooks, so hooks/ and the other harnesses' files stay out.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+out=${1:-hegl-codex-$(cat VERSION).zip}
+case $out in /*) ;; *) out="$PWD/$out" ;; esac
+rm -f "$out"
+git ls-files -z -- .codex-plugin codex skills assets README.md LICENSE \
+  | grep -zv -e '/tests/' \
+  | xargs -0 zip -q "$out"
+echo "$out"
