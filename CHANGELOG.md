@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.74 — 2026-12-02
+
+- Merge pull request #128 from Katch-AI/split-catch-all-tools
+- Merge pull request #127 from Katch-AI/directory-listings
+- Name the split catch-all tools in the skills
+- Prepare the MCP registry, OpenAI directory and Claude directory listings
+
 ## 0.1.73 — 2026-12-02
 
 - Refresh pieces-catalog.md
