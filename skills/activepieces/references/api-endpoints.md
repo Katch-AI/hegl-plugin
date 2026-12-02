@@ -1,6 +1,6 @@
-# AP endpoints — the `activepieces_request` allowlist
+# AP endpoints — the `activepieces_request` and `activepieces_post` allowlist
 
-`activepieces_request(method, path, query?, body?)` reaches exactly these paths (relative to `/api/v1`, no query string in `path`) in the organization's project; `projectId` is injected where AP needs it, and AP's own status and body come back even on a refusal. Every path also has a dedicated tool; prefer it.
+`activepieces_request(path, query?)` reaches exactly the `GET` paths and `activepieces_post(path, query?, body?)` the `POST` paths (relative to `/api/v1`, no query string in `path`) in the organization's project; `projectId` is injected where AP needs it, and AP's own status and body come back even on a refusal. Every path also has a dedicated tool; prefer it.
 
 | Endpoint | Tool |
 |---|---|
@@ -16,7 +16,7 @@
 | `POST /flow-runs/{id}/retry` | `retry_activepieces_flow_run(flow_run_id, strategy)` |
 | `POST /sample-data/test-step` | `sample_activepieces_step(flow_version_id, step_name)` |
 | `GET /sample-data` | `get_activepieces_sample_data(flow_id, flow_version_id, step_name, type)` |
-| `POST /webhooks/{id}` | `trigger_activepieces_webhook(flow_id, body)` (signed); through `activepieces_request` the POST is unsigned |
+| `POST /webhooks/{id}` | `trigger_activepieces_webhook(flow_id, body)` (signed); through `activepieces_post` the POST is unsigned |
 
 Installing a piece is `install_activepieces_piece`; creating a flow is `create_flow` / `create_trigger_flow`. Connections are read-only: Hegl owns writes (`request_connection`; the user creates and reauthorizes them in the dashboard). List tools return one page (AP defaults to 10); pass `limit` and the previous page's `page.next` as `cursor`.
 

@@ -9,7 +9,7 @@ Activepieces (AP) runs the flows. Hegl sits above it: it owns agents, decision b
 
 ## Mental model
 
-- **Project**: one per organization. The tools for flows, runs, pieces, connections, sampling and webhooks, and `activepieces_request`, take `agent_id` and run in that agent's organization project; the calls below omit it. Their `flow_id` is the AP flow id (`activepiecesFlowId` on `get_agent`), not `flw-…`.
+- **Project**: one per organization. The tools for flows, runs, pieces, connections, sampling and webhooks, `activepieces_request` and `activepieces_post`, take `agent_id` and run in that agent's organization project; the calls below omit it. Their `flow_id` is the AP flow id (`activepiecesFlowId` on `get_agent`), not `flw-…`.
 - **Flow**: a versioned tree of steps with a root **trigger**. A flow must be `ENABLED` (`LOCK_AND_PUBLISH`) before it accepts calls; otherwise webhooks answer 410.
 - **Steps**: `PIECE` (a piece action), `CODE` (TypeScript), `ROUTER`, `LOOP_ON_ITEMS`. Names match `^[a-zA-Z_][a-zA-Z0-9_]*$`; no hyphens.
 - **Sandbox step**: the Hegl piece's `execute_image_command` runs your command in a container built from your own Dockerfile (root; `pip`, `npm`, `apt`, any language). Use it wherever a CODE step's bare isolate is too small: a library, another language, an integration with an SDK but no piece. `references/sandbox-environments.md`.
@@ -52,7 +52,7 @@ Only when the API was followed and the flow still misbehaves at runtime. Clone o
 
 - `references/flow-json-shape.md` — step JSON, the trigger and candidate flow examples, operations (`IMPORT_FLOW`, `ADD_ACTION`, `LOCK_AND_PUBLISH`…), router and loop semantics, `execute_image_command`.
 - `references/code-step-authoring.md` — the CODE step contract, the isolate's limits, the decision-box pair.
-- `references/api-endpoints.md` — the `activepieces_request` allowlist, the tool for each path, response shapes.
+- `references/api-endpoints.md` — the `activepieces_request` / `activepieces_post` allowlist, the tool for each path, response shapes.
 - `references/sandbox-environments.md` — sandbox steps: Dockerfile → test → publish image → wire.
 - `references/pieces-catalog.md`, `references/piece-schedule.md`, `references/piece-slack.md`, `references/piece-store.md`, `references/piece-webhook.md`.
 
