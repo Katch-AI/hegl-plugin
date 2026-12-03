@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import v2Plugin, { HeglPlugin, SKILLS_DIR, createSetup } from './plugins/hegl.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const skillsDir = path.resolve(here, '../skills');
+const skillsDir = path.resolve(here, '../plugin/skills');
 
 test('V1 config hook registers the skills dir and the remote MCP server', async () => {
   const plugin = await HeglPlugin({});
@@ -41,7 +41,7 @@ test('config hook leaves a V2-shaped config untouched', async () => {
   assert.deepEqual(config, { skills: [] });
 });
 
-test('default skills dir is ../../skills relative to the plugin file', () => {
+test('default skills dir is ../../plugin/skills relative to the plugin file', () => {
   assert.equal(SKILLS_DIR, skillsDir);
   assert.equal(v2Plugin.id, 'hegl');
 });

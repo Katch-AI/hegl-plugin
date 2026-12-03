@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # create-pull-request stages nothing and still succeeds if add-paths is stale.
-      CATALOG_PATH: skills/activepieces/references/pieces-catalog.md
+      CATALOG_PATH: plugin/skills/activepieces/references/pieces-catalog.md
     steps:
       - uses: actions/checkout@v7
       - name: Install jq

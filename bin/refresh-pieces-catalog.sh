@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Refreshes skills/activepieces/references/pieces-catalog.md from an AP /v1/pieces endpoint.
+# Refreshes plugin/skills/activepieces/references/pieces-catalog.md from an AP /v1/pieces endpoint.
 # Usage: AP_PIECES_URL=... [AP_BEARER_TOKEN=...] ./bin/refresh-pieces-catalog.sh
 
 set -euo pipefail
 
 : "${AP_PIECES_URL:?AP_PIECES_URL must be set}"
 
-REFS_DIR="skills/activepieces/references"
+REFS_DIR="plugin/skills/activepieces/references"
 OUTPUT="$REFS_DIR/pieces-catalog.md"
 TMP="$(mktemp)"
 DETAIL_NAMES_TMP="$(mktemp)"

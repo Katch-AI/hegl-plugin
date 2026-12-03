@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+# cluster.py
+
+Clusters rows of text into a named taxonomy. Save the block below as `cluster.py` in your working directory and run it with `python3 cluster.py`; it needs only the Python standard library.
+
+````python
 """Cluster rows of text into a named taxonomy: Jev assigns every row, an LLM proposes a category only when Jev abstains.
 
 cluster.py --proxy-url URL --api-key KEY --input rows.jsonl --purpose "Which failure does this feedback report?" --out labels.jsonl --taxonomy taxonomy.json
@@ -269,3 +273,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+````

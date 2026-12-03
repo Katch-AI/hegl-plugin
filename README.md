@@ -55,7 +55,7 @@ In Codex and OpenCode, ask in words ("fix the errors on my agent") and the same 
 
 ## Developing against another Hegl host
 
-The plugin points at production. To use a development host, register the server by hand (`claude mcp add --transport http hegl https://<host>/mcp`) and disable the plugin's server, or edit `.mcp.json` in a local checkout installed from a path.
+The plugin points at production. To use a development host, register the server by hand (`claude mcp add --transport http hegl https://<host>/mcp`) and disable the plugin's server, or edit `plugin/.mcp.json` in a local checkout installed from a path.
 
 ## License
 

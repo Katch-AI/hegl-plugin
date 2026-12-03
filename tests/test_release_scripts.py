@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-MANIFESTS = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json"]
+MANIFESTS = ["plugin/.claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json"]
 ENV = {
     **os.environ,
     "GIT_CONFIG_GLOBAL": os.devnull,

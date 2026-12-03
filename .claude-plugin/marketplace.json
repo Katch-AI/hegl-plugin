@@ -6,7 +6,7 @@
     {
       "name": "hegl",
       "description": "Build, measure and improve Hegl agents from your coding harness: the Hegl MCP server plus the skills the hosted coding agent uses.",
-      "source": "./",
+      "source": "./plugin",
       "category": "productivity"
     }
   ]
