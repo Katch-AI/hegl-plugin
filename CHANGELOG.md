@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.75 — 2026-12-03
+
+- Merge pull request #134 from Katch-AI/directory-listing-details
+- Listing details for Claude's directory
+- Merge pull request #132 from Katch-AI/directory-plugin-folder
+- Remove leftover mentions of the dashboard hook
+- Move the Claude plugin into plugin/ so Claude's directory accepts it
+
 ## 0.1.74 — 2026-12-02
 
 - Merge pull request #128 from Katch-AI/split-catch-all-tools
