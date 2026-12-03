@@ -1,5 +1,5 @@
 /**
- * Hegl plugin for OpenCode: registers skills/ and the Hegl MCP server.
+ * Hegl plugin for OpenCode: registers plugin/skills/ and the Hegl MCP server.
  * V1 (opencode): named export HeglPlugin with a config hook.
  * V2 (opencode 2.0.4+): default export { id, setup }.
  */
@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const SKILLS_DIR = path.resolve(here, '../../skills');
+export const SKILLS_DIR = path.resolve(here, '../../plugin/skills');
 export const MCP_SERVER = { type: 'remote', url: 'https://app.hegl.ai/mcp', enabled: true };
 
 export function applyConfig(config) {

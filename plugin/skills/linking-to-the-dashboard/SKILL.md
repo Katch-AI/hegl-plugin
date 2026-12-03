@@ -21,7 +21,7 @@ A tool result without the field? Select `dashboardUrl` through `graphql`.
 
 Something to look at: a Markdown link in your reply, named for what it shows ("the run", "version 4's report"), never a bare URL.
 
-Something only the user can do (make a connection, fill a config form, review and publish a version, answer a human review): open the page. In Claude Code the plugin opens it for you and says so; otherwise open it in the user's browser (`open` on macOS, `xdg-open` on Linux, `start ""` on Windows). Either way, say in one line what to do there, then poll for the outcome. No local shell or browser (a hosted sandbox)? Give the link instead.
+Something only the user can do (make a connection, fill a config form, review and publish a version, answer a human review): open the page in the user's browser (`open` on macOS, `xdg-open` on Linux, `start ""` on Windows). Then say in one line what to do there and poll for the outcome. No local shell or browser (a hosted sandbox)? Give the link instead.
 
 ## Request links expire
 

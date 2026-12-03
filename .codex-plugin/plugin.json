@@ -7,7 +7,7 @@
   "repository": "https://github.com/Katch-AI/hegl-plugin",
   "license": "MIT",
   "keywords": ["hegl", "automation", "activepieces", "mcp", "skills"],
-  "skills": "./skills/",
+  "skills": "./plugin/skills/",
   "mcpServers": "./codex/mcp.json",
   "interface": {
     "displayName": "Hegl",
