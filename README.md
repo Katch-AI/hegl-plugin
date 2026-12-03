@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/2e577b30-6ff7-4cd9-8d19-a1faee1b453f
 
 ## Plugin
 
-Build, measure and improve [Hegl](https://hegl.ai) agents from your own coding harness. The plugin registers the Hegl MCP server (`https://app.hegl.ai/mcp`) and the skills Hegl's hosted coding agent works from. Sign-in happens in your browser on first use; a new email gets a link to create an account. Whenever a step needs you (connecting an account, filling a form, publishing), the right dashboard page opens in your browser: in Claude Code a hook does it (set `HEGL_NO_BROWSER=1` to turn that off), elsewhere the skills ask your coding agent to.
+Build, measure and improve [Hegl](https://hegl.ai) agents from your own coding harness. The plugin registers the Hegl MCP server (`https://app.hegl.ai/mcp`) and the skills Hegl's hosted coding agent works from. Sign-in happens in your browser on first use; a new email gets a link to create an account. Whenever a step needs you (connecting an account, filling a form, publishing), the skills ask your coding agent to open the right dashboard page in your browser.
 
 ## Install
 
