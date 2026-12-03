@@ -25,6 +25,15 @@ Ask in words, for example "build a Hegl agent that files incoming invoices" or "
 
 Documentation: https://hegl.ai/docs/. Source and other harnesses: https://github.com/Katch-AI/hegl-plugin.
 
+## Where your data goes
+
+Everything the plugin sends goes to Hegl. The tools call the Hegl MCP server. Some skills also have your coding agent talk to Hegl directly, with addresses and short-lived keys the tools hand out:
+
+- file uploads and downloads for an agent's workspace, sandbox build files and knowledge-base documents;
+- model calls for evals, through Hegl's LLM proxy, billed to your organization.
+
+Nothing is sent to any other service. Privacy policy: https://hegl.ai/privacy/.
+
 ## License
 
 MIT

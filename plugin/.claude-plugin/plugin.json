@@ -5,7 +5,8 @@
   "author": { "name": "Katch AI", "url": "https://hegl.ai" },
   "homepage": "https://hegl.ai",
   "privacyPolicyUrl": "https://hegl.ai/privacy/",
+  "termsOfServiceUrl": "https://hegl.ai/terms/",
   "repository": "https://github.com/Katch-AI/hegl-plugin",
   "license": "MIT",
-  "keywords": ["hegl", "automation", "activepieces", "mcp", "skills"]
+  "keywords": ["hegl", "agents", "automation", "evals", "mcp", "skills"]
 }
