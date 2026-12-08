@@ -21,7 +21,7 @@ Three skills the user can call by name, each optionally followed by an agent: `b
 
 ## Signing in
 
-Call `list_organizations` first. If the `hegl` tools are missing or refuse with an authorization error, the user is not signed in: in Codex run `codex mcp login hegl`; in Claude Code ask them to run `/mcp`, pick `hegl`, then Authenticate. Either opens the Hegl sign-in in their browser. A new email gets a link to create an account, and the sign-in finishes when they are done. Then call `list_organizations` again. A new account has no plan (`list_organizations` shows `subscribed: false`); a tool that builds answers "Choose a plan to build agents: <link>". Open the link (in Claude Code the plugin does), tell the user to pick a plan there, then poll `list_organizations` every few seconds until `subscribed` is true and retry. Do not end your turn while waiting.
+Call `list_organizations` first. If the `hegl` tools are missing or refuse with an authorization error, the user is not signed in: in Codex run `codex mcp login hegl`; in Claude Code ask them to run `/mcp`, pick `hegl`, then Authenticate. Either opens the Hegl sign-in in their browser. A new email gets a link to create an account, and the sign-in finishes when they are done. Then call `list_organizations` again. A new account has no plan (`list_organizations` shows `subscribed: false`); a tool that builds answers "Choose a plan to build agents: <link>". Open the link in the user's browser (no browser? give them the link), tell them to pick a plan there, then poll `list_organizations` every few seconds until `subscribed` is true and retry. Do not end your turn while waiting.
 
 ## Dashboard links
 
