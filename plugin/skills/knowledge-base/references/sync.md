@@ -326,6 +326,16 @@ def content_sha256(source, status, known):
     return known["sha256"] if fresh else file_sha256(source)
 
 
+def sidecar_object(raw):
+    """The JSON object in a sidecar, or None: Python reads NaN, Infinity and lone surrogates, which the server refuses whole."""
+    try:
+        sidecar = json.loads(raw)
+        json.dumps(sidecar, allow_nan=False, ensure_ascii=False).encode()
+    except ValueError:
+        return None
+    return sidecar if isinstance(sidecar, dict) else None
+
+
 def unreadable(error):
     raise error
 
@@ -372,12 +382,8 @@ def scan_local(root, prefix, state):
         if not problem and path + SIDECAR in found:
             with open(found[path + SIDECAR], "rb") as stored:
                 raw = stored.read()
-            sidecar_sha256 = hashlib.sha256(raw).hexdigest()
-            try:
-                sidecar = json.loads(raw)
-            except ValueError:
-                sidecar = None
-            if not isinstance(sidecar, dict):
+            sidecar_sha256, sidecar = hashlib.sha256(raw).hexdigest(), sidecar_object(raw)
+            if sidecar is None:
                 problem = f"its {SIDECAR} file is not a JSON object"
         if problem:
             skipped.append((path, problem))

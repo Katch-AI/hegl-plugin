@@ -362,6 +362,18 @@ def test_a_file_the_platform_rejects_is_named(platform, mirror, capsys):
     assert platform.documents == {}
 
 
+def test_a_sidecar_the_server_cannot_parse_is_skipped_and_named(platform, mirror, capsys):
+    for number, sidecar in enumerate(('{"k": NaN}', '{"k": [1, -Infinity]}', '{"k": 1e999}', '{"k": "\\ud800"}')):
+        write(mirror, {"good.txt": f"good {number}", "bad.txt": "bad", "bad.txt.meta.json": sidecar})
+
+        assert push(platform, mirror) == 1, sidecar
+
+        captured = capsys.readouterr()
+        assert "skipped bad.txt: its .meta.json file is not a JSON object" in captured.err, sidecar
+        assert captured.out.splitlines()[-1] == "uploaded 1, metadata sent 0, deleted 0, unchanged 0, skipped 1", sidecar
+        assert sorted(platform.documents) == ["good.txt"], sidecar
+
+
 def test_the_block_runs_on_python_3_9():
     source = Path(kb_sync.__file__).read_text()
     tree = ast.parse(source, feature_version=(3, 9))

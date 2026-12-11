@@ -190,6 +190,16 @@ def directory_hash(files):
     return hashlib.sha256(b"\n".join(token + b" " + path for path, token in lines)).hexdigest()
 
 
+def strict_json(body):
+    """The server's parser takes neither NaN, Infinity nor a lone surrogate; json.loads takes all three."""
+    def refuse(constant):
+        raise ValueError(constant)
+
+    payload = json.loads(body, parse_constant=refuse)
+    json.dumps(payload, ensure_ascii=False).encode()
+    return payload
+
+
 class FakePlatform:
     def __init__(self):
         self.id = "kb_1"
@@ -233,7 +243,10 @@ class FakePlatform:
                 return self.rfile.read(int(self.headers["Content-Length"]))
 
             def do_POST(self):
-                payload = json.loads(self.body())
+                try:
+                    payload = strict_json(self.body())
+                except ValueError:
+                    return self.answer(400, b"<!doctype html><title>400 Bad Request</title>")
                 with fake.lock:
                     status, answer = fake.graphql(self.headers.get("Authorization"), payload)
                 self.answer(status, json.dumps(answer).encode())
