@@ -15,7 +15,7 @@ In a synced directory `x.pdf.meta.json` is `x.pdf`'s metadata (one flat JSON obj
 
 ## The sync tool
 
-Extract it into your working directory, with this skill's directory for `SKILL_DIR`; never retype it:
+Extract it outside the directory you sync, with this skill's directory for `SKILL_DIR`; never retype it:
 
 ~~~
 sed -n '/^````python$/,/^````$/p' "$SKILL_DIR/references/sync.md" | sed '1d;$d' > kb_sync.py
