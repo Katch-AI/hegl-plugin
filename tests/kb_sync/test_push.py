@@ -313,17 +313,23 @@ def test_dry_run_writes_nothing(platform, mirror, capsys):
     assert lines[-1] == "dry run: uploaded 1, metadata sent 1, deleted 1, unchanged 1, skipped 0"
 
 
-def test_a_state_file_for_another_knowledge_base_is_ignored(platform, mirror):
-    write(mirror, {"a.txt": "alpha"})
-    digest = hashlib.sha256(b"alpha").hexdigest()
-    stat = os.stat(mirror / "a.txt")
-    entry = {"sha256": digest, "size": stat.st_size, "mtime_ns": stat.st_mtime_ns, "sidecar_sha256": None, "token": "stale"}
-    write(mirror, {".kb-sync.json": {"knowledge_base_id": "kb_other", "prefix": "", "files": {"a.txt": entry}}})
+def test_push_refuses_a_directory_that_mirrors_something_else(platform, tmp_path, capsys):
+    cases = [
+        ({"knowledge_base_id": "kb_other", "prefix": ""}, "", (), "this directory mirrors kb_other at its root"),
+        ({"knowledge_base_id": "kb_1", "prefix": "docs/"}, "", ("--prefix", "other"), "this directory mirrors kb_1 at docs/"),
+        ({"knowledge_base_id": "kb_1", "prefix": ""}, "docs", ("--prefix", "docs"), "which is a mirror; push that directory"),
+    ]
+    for number, (state, pushed, options, message) in enumerate(cases):
+        directory = tmp_path / f"case{number}"
+        write(directory, {"docs/a.txt": "alpha", ".kb-sync.json": {**state, "files": {}}})
+        platform.add("docs/unpulled.txt", "never fetched")
+        stored, before = (directory / ".kb-sync.json").read_bytes(), len(platform.requests)
 
-    assert push(platform, mirror) == 0
+        for flags in ((), ("--dry-run",), ("--allow-mass-delete",)):
+            assert push(platform, directory / pushed, *options, *flags) == 1, message
 
-    assert snapshot(platform) == {"a.txt": (b"alpha", {})}
-    assert json.loads((mirror / ".kb-sync.json").read_text())["knowledge_base_id"] == platform.id
+            assert message in capsys.readouterr().err, message
+            assert platform.requests[before:] == [] and (directory / ".kb-sync.json").read_bytes() == stored, message
 
 
 def test_a_file_being_indexed_is_finished_again(platform, mirror, monkeypatch):

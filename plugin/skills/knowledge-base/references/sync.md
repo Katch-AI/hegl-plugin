@@ -94,6 +94,7 @@ class LocalFile:
     mtime_ns: int = 0
     matched: bool = False
     confirmed: bool = False
+    unpulled: bool = False
 
 
 @dataclass
@@ -103,6 +104,7 @@ class PushPlan:
     remote_count: int
     metadata_only: set = field(default_factory=set)
     unpulled: list = field(default_factory=list)
+    vanished: list = field(default_factory=list)
 
 
 @dataclass
@@ -257,7 +259,7 @@ class State:
 
     def __init__(self, root, knowledge_base_id, prefix):
         self.root, self.knowledge_base_id, self.prefix = root, knowledge_base_id, prefix
-        self.files, self.foreign, self.unreadable = {}, False, False
+        self.files, self.foreign, self.unreadable = {}, None, False
 
     @classmethod
     def load(cls, root, knowledge_base_id, prefix):
@@ -265,7 +267,7 @@ class State:
         try:
             with open(os.path.join(root, STATE_FILE)) as stored:
                 data = json.load(stored)
-            state.foreign = (data["knowledge_base_id"], data["prefix"]) != (knowledge_base_id, prefix)
+            state.foreign = None if (data["knowledge_base_id"], data["prefix"]) == (knowledge_base_id, prefix) else (data["knowledge_base_id"], data["prefix"])
             files = {path: dict(entry) for path, entry in data["files"].items()
                      if path.startswith(prefix) and not any(unsafe_name(name) for name in path[len(prefix):].split("/"))}
             state.files = {} if state.foreign else files
@@ -277,6 +279,9 @@ class State:
 
     def remember(self, path, file):
         entry = self.files.setdefault(path, {})
+        if file.unpulled:
+            entry.update(dict(sidecar_base=file.sidecar_sha256, metadata_token=file.token, token=file.token) if file.confirmed else {})
+            return
         entry.update(sha256=file.sha256, size=file.size, mtime_ns=file.mtime_ns, sidecar_sha256=file.sidecar_sha256, token=file.token)
         if file.matched:
             entry.update(base_sha256=file.sha256, remote_sha256=file.sha256)
@@ -356,7 +361,7 @@ def walk_local(root, prefix):
 
 def scan_local(root, prefix, state):
     """Returns the files to push, the skipped ones with reasons, and every remote path a local file that is not pushed stands for."""
-    found, files, skipped, collided = {}, {}, [], set()
+    found, files, skipped, collided, released = {}, {}, [], set(), set()
     for path, source in walk_local(root, prefix):
         if path in found:
             collided.add(path)
@@ -367,11 +372,20 @@ def scan_local(root, prefix, state):
             continue
         original = original_of(path)
         if original is not None:
-            unpulled = original in state.files and "size" not in state.files[original]
-            if original not in found and not unpulled:
+            known = state.files.get(original)
+            if original in found:
+                if not path.endswith(RESERVED):
+                    skipped.append((path, f"its ending must be lower case, like {SIDECAR}, to be used"))
+            elif known is None or "size" in known:
                 skipped.append((path, "it has no original file"))
-            elif original in found and not path.endswith(RESERVED):
-                skipped.append((path, f"its ending must be lower case, like {SIDECAR}, to be used"))
+                released.update([original] if known else [])
+            elif path.endswith(SIDECAR) and bytes_sha256(source) != known.get("sidecar_base"):
+                with open(source, "rb") as stored:
+                    raw = stored.read()
+                if sidecar_object(raw) is None:
+                    skipped.append((original, f"its {SIDECAR} file is not a JSON object"))
+                else:
+                    files[original] = LocalFile(None, 0, sidecar_object(raw), hashlib.sha256(raw).hexdigest(), None, unpulled=True)
             continue
         status = os.lstat(source)
         problem = path_problem(path)
@@ -397,7 +411,8 @@ def scan_local(root, prefix, state):
         sha256 = content_sha256(source, status, known)
         in_sync = known.get("sha256") == sha256 and known.get("sidecar_sha256") == sidecar_sha256
         files[path] = LocalFile(sha256, status.st_size, sidecar, sidecar_sha256, known.get("token") if in_sync else None, source, status.st_mtime_ns)
-    keep = (set(found) - set(files)) | {original_of(path) or path for path, _ in skipped}
+    # A companion left behind by an original this directory once held does not stand for the document.
+    keep = (set(found) - set(files)) | ({original_of(path) or path for path, _ in skipped} - released)
     return files, skipped, keep
 
 
@@ -426,6 +441,8 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
         for entry in entries:
             path = directory + entry["name"]
             file = local.get(path)
+            if file is not None and file.unpulled and not entry["directory"]:
+                file.sha256, file.size = entry["sha256"], int(entry["byteSize"])
             if entry["directory"]:
                 if not unsafe_name(entry["name"]) and (delete or beneath(paths, f"{path}/")):
                     walk(f"{path}/")
@@ -442,7 +459,15 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
         return level
 
     plan.remote_count = walk(prefix)["fileCount"]
-    plan.send = [path for path in paths if path not in settled]
+    # Content that matches leaves only the metadata in doubt; one read settles what is already the same.
+    for document in platform.documents_at(knowledge_base_id, sorted(plan.metadata_only)):
+        path, file = document["path"], local[document["path"]]
+        if document["contentSha256"] == file.sha256 and document["metadata"] == file.sidecar:
+            file.token, file.matched, file.confirmed = document["syncHash"], True, True
+            plan.metadata_only.discard(path)
+            settled.add(path)
+    plan.vanished = [path for path in paths if local[path].unpulled and local[path].sha256 is None]
+    plan.send = [path for path in paths if path not in settled and path not in plan.vanished]
     return plan
 
 
@@ -498,6 +523,8 @@ def send_batch(platform, knowledge_base_id, batch, local, jobs):
     def put(path):
         if clock() - started > BATCH_SECONDS:
             return LATE
+        if local[path].unpulled:
+            return "its original was not pulled and the document changed; pull first"
         return attempt(put_file, slots[path]["uploadUrl"], local[path], started + DEADLINE_SECONDS)
 
     with ThreadPoolExecutor(jobs) as pool:
@@ -535,6 +562,13 @@ def push(args, platform):
         raise PlatformError(f"{args.dir} is not a directory")
     prefix = directory_prefix(args.prefix)
     state = State.load(args.dir, args.knowledge_base_id, prefix)
+    if state.foreign:
+        raise PlatformError(f"this directory mirrors {state.foreign[0]} at {state.foreign[1] or 'its root'}; push it there, or push another directory")
+    above = os.path.dirname(os.path.abspath(args.dir))
+    while not os.path.exists(os.path.join(args.dir, STATE_FILE)) and above != os.path.dirname(above):
+        if os.path.exists(os.path.join(above, STATE_FILE)):
+            raise PlatformError(f"{args.dir} is inside {above}, which is a mirror; push that directory")
+        above = os.path.dirname(above)
     if state.unreadable:
         print(f"ignoring {STATE_FILE}: it cannot be read, so everything is compared again", file=sys.stderr)
     local, skipped, keep = scan_local(args.dir, prefix, state)
@@ -543,6 +577,10 @@ def push(args, platform):
     # A path pull listed but whose original never reached this disk is not one the user removed.
     unpulled = {path for path, entry in state.files.items() if "size" not in entry}
     plan = plan_push(local, platform, args.knowledge_base_id, prefix, delete=not args.no_delete, keep=keep, unpulled=unpulled)
+    for path in plan.vanished:
+        del local[path]
+        skipped.append((path, "its original was not pulled and it is no longer in the knowledge base"))
+        print(f"skipped {path}: {skipped[-1][1]}", file=sys.stderr)
     if plan.unpulled:
         print(f"not pulled, left alone: {len(plan.unpulled)} documents whose originals are not in this directory", file=sys.stderr)
     doomed = len(plan.delete_paths)

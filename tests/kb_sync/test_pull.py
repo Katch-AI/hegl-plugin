@@ -386,14 +386,56 @@ def test_push_after_an_incomplete_pull_deletes_nothing(platform, tmp_path, monke
         assert "not pulled, left alone" in capsys.readouterr().err, incomplete_pull.__name__
 
 
-def test_a_file_removed_after_it_was_pulled_is_deleted_by_push(platform, mirror):
+def test_a_file_removed_after_it_was_pulled_is_deleted_by_push(platform, mirror, capsys):
     remote = ten_documents(platform)
     assert pull(platform, mirror) == 0
     (mirror / "plain0.txt").unlink()
+    (mirror / "indexed0.txt").unlink()
+    capsys.readouterr()
+
+    assert push(platform, mirror) == 1
+
+    assert sorted(platform.documents) == remote[1:7] + remote[8:]
+    message = capsys.readouterr().err
+    assert "skipped indexed0.txt.extracted.md: it has no original file" in message and "skipped indexed0.txt.meta.json: it has no original file" in message
+
+
+def test_an_edited_sidecar_of_a_document_pulled_without_its_original_is_sent_or_named(platform, mirror, capsys):
+    remote = ten_documents(platform)
+    assert pull(platform, mirror, "--only", "text,metadata") == 0
+    write(mirror, {"indexed1.txt.meta.json": {"n": "edited"}, "plain0.txt.meta.json": {"new": True}, "indexed2.txt.meta.json": "[1]", "indexed3.txt.meta.json": {"n": "gone"}})
+    del platform.documents["indexed3.txt"]
+    puts = platform.puts
+    capsys.readouterr()
+
+    assert push(platform, mirror) == 1
+
+    captured = capsys.readouterr()
+    assert captured.out.splitlines()[-1] == "uploaded 0, metadata sent 2, deleted 0, unchanged 0, skipped 2"
+    assert "skipped indexed2.txt: its .meta.json file is not a JSON object" in captured.err
+    assert "skipped indexed3.txt: its original was not pulled and it is no longer in the knowledge base" in captured.err
+    assert platform.documents["indexed1.txt"]["metadata"] == {"n": "edited"} and platform.documents["plain0.txt"]["metadata"] == {"new": True}
+    assert platform.puts == puts and sorted(platform.documents) == [path for path in remote if path != "indexed3.txt"]
+    before = len(platform.requests)
+    assert push(platform, mirror) == 1 and wrote(platform, before) == []
+    assert sorted(platform.documents) == [path for path in remote if path != "indexed3.txt"]
+    write(mirror, {"indexed3.txt.meta.json": "[1]"})
+    assert pull(platform, mirror, "--only", "text,metadata") == 0 and push(platform, mirror) == 1
+    assert sorted(platform.documents) == [path for path in remote if path != "indexed3.txt"]
+
+
+def test_push_right_after_an_interrupted_pull_sends_no_metadata_again(platform, mirror, capsys):
+    ten_documents(platform)
+    assert pull(platform, mirror) == 0
+    state = json.loads((mirror / ".kb-sync.json").read_text())
+    write(mirror, {".kb-sync.json": {**state, "files": {path: {} for path in state["files"]}}})
+    before = len(platform.requests)
 
     assert push(platform, mirror) == 0
 
-    assert sorted(platform.documents) == remote[:7] + remote[8:]
+    assert wrote(platform, before) == [] and capsys.readouterr().out.splitlines()[-1] == "uploaded 0, metadata sent 0, deleted 0, unchanged 10, skipped 0"
+    before = len(platform.requests)
+    assert push(platform, mirror) == 0 and platform.requests[before:] == TREE_READ
 
 
 def test_pull_refuses_to_overwrite_a_local_change_when_the_remote_part_changed_too(platform, tmp_path, capsys):
