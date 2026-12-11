@@ -24,13 +24,13 @@ sed -n '/^````python$/,/^````$/p' references/sync.md | sed '1d;$d' > kb_sync.py
 - `python3 kb_sync.py push <dir> <knowledge_base_id> [--prefix P] [--no-delete] [--allow-mass-delete] [--dry-run] [--jobs N]` makes the knowledge base match the directory, sending only what changed. It **deletes** every document missing locally, and stops before writing (exit 3) when that is more than half of them: `--allow-mass-delete` goes ahead, `--no-delete` never deletes.
 - `python3 kb_sync.py pull <knowledge_base_id> <dir> [--prefix P] [--only originals,text,metadata] [--dry-run] [--jobs N]` makes the directory match. `--only text,metadata` is how to read a large knowledge base: no original is downloaded.
 
-Pull refuses to overwrite a file that changed locally: move it away or push it first. Push never deletes a document that was pulled without its original. Failures are named on stderr; a re-run sends only what is left.
+Pull keeps a file you changed locally, and stops only when the document changed remotely too: move the file away, or push it (which also deletes remote documents missing locally). `.extracted.md` files are pull's own and are always replaced. Push never deletes a document that was pulled without its original; that record is `.kb-sync.json` in the directory, so if it is lost, pull again before pushing. Failures are named on stderr; a re-run sends only what is left.
 
 Credentials: in a Hegl sandbox they are already set. Elsewhere call `issue_knowledge_sync_credentials(knowledge_base_id)` and export `graphqlUrl` as `PLATFORM_GRAPHQL_URL` and `token` as `PLATFORM_KNOWLEDGE_TOKEN` (24 hours, that knowledge base only).
 
 ## Tuning search
 
-Query settings change per search and cost nothing, so try them first: `mode`, `keyword_weight`, `filters`, `min_score`.
+Query settings change per search and need no rebuild, so try them first: `mode`, `keyword_weight`, `filters`, `min_score` (not accepted in keyword mode).
 
 Index settings need a new index version, which indexes every document again at the organization's cost: `chunking.target_chars` (200 to 8000), `chunking.overlap_chars`, `embedding.dimensions` (256 to 3072), `language`, `extraction.description_prompt`.
 
