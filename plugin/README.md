@@ -5,7 +5,7 @@ Build, measure and improve [Hegl](https://hegl.ai) agents from Claude. The plugi
 ## What you get
 
 - The `hegl` MCP server: every operation the hosted coding agent can perform, as tools, acting as you.
-- Fifteen skills that cover building an agent, testing it against an eval set, reading its runs, errors and feedback, and improving it.
+- Sixteen skills that cover building an agent, testing it against an eval set, reading its runs, errors and feedback, and improving it.
 
 ## Requirements
 
