@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import math
 import re
 import threading
 import unicodedata
@@ -35,6 +36,7 @@ ARGUMENTS = {
     "finishKnowledgeUploads": {"knowledgeBaseId", "uploadIds"},
     "deleteKnowledgeDocuments": {"knowledgeBaseId", "paths", "pathPrefix"},
 }
+DEAD_AGENT_TOKEN = "Agent token is revoked or unknown. Re-source your credentials file and retry."
 DEAD_TOKEN = {"errors": [{"message": "Knowledge sync token is expired or no longer valid. Issue new credentials and retry."}], "data": None}
 NOT_FOUND = "Knowledge base not found"
 BEING_INDEXED = "this document is being indexed, try again shortly"
@@ -42,6 +44,9 @@ RESERVED_SUFFIXES = (".meta.json", ".extracted.md")
 MAX_BYTE_SIZE = 5 * 1024**3
 SHA256 = re.compile(r"\A[0-9a-f]{64}\Z")
 METADATA_KEY = re.compile(r"\A[A-Za-z0-9_][A-Za-z0-9_-]{0,63}\Z")
+UPLOAD_URL_SECONDS = 3600
+UPLOAD_ROW_SECONDS = UPLOAD_URL_SECONDS + 300
+SETTLED = ("pending", "indexed", "unsupported")
 
 
 class GraphQLError(Exception):
@@ -136,6 +141,46 @@ def label(path):
     return json.dumps(path, ensure_ascii=False)
 
 
+def kind_of(item):
+    if isinstance(item, bool):
+        return "boolean"
+    return {str: "string", int: "number", float: "number"}.get(type(item))
+
+
+def scalar_error(item):
+    if item is None:
+        return "must not be null"
+    if isinstance(item, str) and len(item) > 1024:
+        return "has a string over 1024 characters"
+    if isinstance(item, int) and not isinstance(item, bool) and abs(item) > 2**53:
+        return f"must be within ±{2**53} as an integer; send larger identifiers as a string"
+    if isinstance(item, float) and not math.isfinite(item):
+        return "must be a finite number"
+    return None if kind_of(item) else "must be a string, number, boolean or list of those"
+
+
+def value_error(item):
+    if not isinstance(item, list):
+        return scalar_error(item)
+    if len(item) > 50:
+        return "has more than 50 items"
+    problems = [scalar_error(member) for member in item if scalar_error(member)]
+    return problems[0] if problems else "must hold values of one type" if len({kind_of(member) for member in item}) > 1 else None
+
+
+def metadata_error(metadata):
+    if not isinstance(metadata, dict):
+        return "metadata must be a JSON object"
+    if len(metadata) > 50:
+        return "metadata has more than 50 keys"
+    for key, item in metadata.items():
+        if not METADATA_KEY.match(key):
+            return f"metadata key {label(key)} must match [A-Za-z0-9_][A-Za-z0-9_-]{{0,63}}"
+        if value_error(item):
+            return f"metadata {label(key)} {value_error(item)}"
+    return None
+
+
 def file_token(document):
     return hashlib.sha256(f"{document['sha256']} {json.dumps(document['metadata'], sort_keys=True)}".encode()).hexdigest()
 
@@ -151,6 +196,7 @@ class FakePlatform:
         self.token = "agent-token"
         self.documents = {}
         self.uploads = {}
+        self.started_uploads = 0
         self.requests = []
         self.rejected = 0
         self.max_page = 1000
@@ -159,6 +205,10 @@ class FakePlatform:
         self.busy_finishes = 0
         self.before_delete = None
         self.corrupt_downloads = 0
+        self.garbled_puts = set()
+        self.refusals = {}
+        self.now = 0.0
+        self.put_seconds = 0
         self.stamps = 0
         self.lock = threading.RLock()
         self.server = None
@@ -191,7 +241,11 @@ class FakePlatform:
                 data = self.body()
                 with fake.lock:
                     status = fake.put(self.path.rsplit("/", 1)[-1], data)
-                self.answer(status)
+                if status is None:
+                    self.wfile.write(b"not http\r\n\r\n")
+                    self.close_connection = True
+                else:
+                    self.answer(status)
 
             def do_GET(self):
                 with fake.lock:
@@ -218,7 +272,7 @@ class FakePlatform:
         data = data.encode() if isinstance(data, str) else data
         self.documents[path] = {
             "bytes": data, "sha256": hashlib.sha256(data).hexdigest(), "metadata": metadata or {},
-            "key": hashlib.sha256(path.encode() + data).hexdigest(), "stamp": None, "pages": None,
+            "key": hashlib.sha256(path.encode() + data).hexdigest(), "stamp": None, "pages": None, "status": "indexed",
         }
         if pages:
             self.index(path, pages)
@@ -245,7 +299,9 @@ class FakePlatform:
     def graphql(self, authorization, payload):
         if authorization != f"Bearer {self.token}":
             self.rejected += 1
-            return 401, DEAD_TOKEN
+            bearer = (authorization or "").removeprefix("Bearer ")
+            status, message = self.refusals.get(bearer, (401, DEAD_TOKEN["errors"][0]["message"] if bearer.startswith("kst_") else DEAD_AGENT_TOKEN))
+            return status, {"errors": [{"message": message}], "data": None}
         variables = payload.get("variables") or {}
         try:
             root, fields = parse(payload["query"])
@@ -267,6 +323,11 @@ class FakePlatform:
         if upload is None:
             return 404
         self.requests.append(("put", upload["path"]))
+        if self.now - upload["started"] > UPLOAD_URL_SECONDS:
+            return 403
+        self.now += self.put_seconds
+        if self.puts in self.garbled_puts:
+            return None
         if self.puts in self.fail_puts:
             return 500
         upload["bytes"] = data
@@ -350,13 +411,14 @@ class FakePlatform:
         uploads = []
         for file in files:
             current = self.documents.get(file["path"])
-            if current and current["sha256"] == file["sha256"]:
+            if current and current["sha256"] == file["sha256"] and current["status"] in SETTLED:
                 if file.get("metadata") is not None:
                     current["metadata"] = file["metadata"]
                 uploads.append({"id": None, "path": file["path"], "uploadUrl": None, "expiresAt": None, "unchanged": True})
                 continue
-            upload_id = f"kup_{len(self.uploads) + 1}"
-            self.uploads[upload_id] = {**file, "bytes": None}
+            self.started_uploads += 1
+            upload_id = f"kup_{self.started_uploads}"
+            self.uploads[upload_id] = {**file, "bytes": None, "started": self.now}
             uploads.append({
                 "id": upload_id, "path": file["path"], "uploadUrl": f"{self.origin}/uploads/{upload_id}",
                 "expiresAt": "2026-12-11T13:00:00Z", "unchanged": False,
@@ -376,11 +438,8 @@ class FakePlatform:
                 errors.append(f"{name}: sha256 must be 64 lowercase hex characters")
             if not isinstance(file["byteSize"], int) or not 1 <= file["byteSize"] <= MAX_BYTE_SIZE:
                 errors.append(f"{name}: byte_size must be 1 to {MAX_BYTE_SIZE} bytes")
-            if file.get("metadata") is not None and not isinstance(file["metadata"], dict):
-                errors.append(f"{name}: metadata must be a JSON object")
-            for key in file.get("metadata") or {}:
-                if not METADATA_KEY.match(key):
-                    errors.append(f"{name}: metadata key {label(key)} must match [A-Za-z0-9_][A-Za-z0-9_-]{{0,63}}")
+            if file.get("metadata") is not None and metadata_error(file["metadata"]):
+                errors.append(f"{name}: {metadata_error(file['metadata'])}")
         paths = [file["path"] for file in files]
         errors += [f"{label(path)} is listed more than once" for path in dict.fromkeys(paths) if paths.count(path) > 1]
         return errors
@@ -395,6 +454,7 @@ class FakePlatform:
             return failure("List 1 to 500 uploads")
         if len(set(uploadIds)) != len(uploadIds):
             return failure("An upload is listed more than once")
+        self.uploads = {upload_id: upload for upload_id, upload in self.uploads.items() if self.now - upload["started"] <= UPLOAD_ROW_SECONDS}
         if any(upload_id not in self.uploads for upload_id in uploadIds):
             return failure("Upload not found")
         documents, errors = [], []

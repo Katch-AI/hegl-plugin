@@ -1,10 +1,13 @@
+import ast
 import hashlib
 import json
 import os
+import re
 import unicodedata
 from pathlib import Path
 
 import kb_sync
+import pytest
 
 TREE_READ = [("graphql", "findKnowledgeBase")]
 MUTATIONS = {"startKnowledgeUploads", "finishKnowledgeUploads", "deleteKnowledgeDocuments"}
@@ -153,32 +156,69 @@ def test_guard_stops_before_any_write(platform, mirror, tmp_path, capsys):
     assert platform.requests[before:] == TREE_READ
 
 
-def test_unpushable_files_are_skipped_and_reported(platform, tmp_path, capsys):
+def test_a_local_file_that_is_not_pushed_protects_its_remote_document(platform, tmp_path, capsys):
     def symlink(directory):
         (directory / "link.txt").symlink_to(directory / "ok.txt")
 
-    cases = {
-        "empty.txt": lambda directory: write(directory, {"empty.txt": ""}),
-        "x.meta.json": lambda directory: write(directory, {"x.meta.json": {"k": "v"}}),
-        "listed.txt": lambda directory: write(directory, {"listed.txt": "listed", "listed.txt.meta.json": ["k"]}),
-        "link.txt": symlink,
-        "back\\slash.txt": lambda directory: write(directory, {"back\\slash.txt": "slash"}),
-    }
-    for number, (name, arrange) in enumerate(cases.items()):
+    def linked_directory(directory):
+        write(directory.parent / "elsewhere", {"deep/x.txt": "x"})
+        (directory / "linked").symlink_to(directory.parent / "elsewhere", target_is_directory=True)
+
+    cases = [
+        ("empty.txt", lambda directory: write(directory, {"empty.txt": ""}), "empty.txt", 1),
+        ("x.meta.json", lambda directory: write(directory, {"x.meta.json": {"k": "v"}}), "x", 1),
+        ("x.txt.extracted.md", lambda directory: write(directory, {"x.txt.extracted.md": "text"}), "x.txt", 1),
+        ("listed.txt", lambda directory: write(directory, {"listed.txt": "listed", "listed.txt.meta.json": ["k"]}), "listed.txt", 1),
+        ("link.txt", symlink, "link.txt", 1),
+        ("linked", linked_directory, "linked/deep/x.txt", 1),
+        ("back\\slash.txt", lambda directory: write(directory, {"back\\slash.txt": "slash"}), "back\\slash.txt", 1),
+        ("ok.txt.META.JSON", lambda directory: write(directory, {"ok.txt.META.JSON": {"k": "v"}}), "ok.txt.META.JSON", 1),
+        (None, lambda directory: write(directory, {"c.part": "half"}), "c.part", 0),
+        (None, lambda directory: write(directory, {"sub/.kb-sync.json": "{}"}), "sub/.kb-sync.json", 0),
+        (None, lambda directory: None, ".kb-sync.json", 0),
+        (None, lambda directory: None, "never/pulled.part", 0),
+    ]
+    for number, (name, arrange, protected, skipped) in enumerate(cases):
         directory = tmp_path / f"case{number}"
         write(directory, {"ok.txt": "ok"})
         arrange(directory)
         platform.documents.clear()
-        platform.add("empty.txt", "remote copy")
+        platform.add(protected, "remote copy")
+        platform.add("gone.txt", "gone")
         platform.add("ok.txt", "ok")
 
-        assert push(platform, directory) == 1, name
+        assert push(platform, directory) == skipped, protected
 
         captured = capsys.readouterr()
-        assert name in captured.err, name
-        kept = name == "empty.txt"
-        assert captured.out.splitlines()[-1] == f"uploaded 0, metadata sent 0, deleted {0 if kept else 1}, unchanged 1, skipped 1", name
-        assert snapshot(platform) == {"ok.txt": (b"ok", {}), **({"empty.txt": (b"remote copy", {})} if kept else {})}, name
+        assert name is None or f"skipped {name}: " in captured.err, protected
+        assert captured.out.splitlines()[-1] == f"uploaded 0, metadata sent 0, deleted 1, unchanged 1, skipped {skipped}", protected
+        assert snapshot(platform) == {"ok.txt": (b"ok", {}), protected: (b"remote copy", {})}, protected
+
+
+def test_two_local_names_that_collide_after_normalization_protect_the_document(platform, mirror, monkeypatch, capsys):
+    write(mirror, {"ok.txt": "ok", "one": "first spelling", "two": "second spelling"})
+    names = {"one": "café.txt", "two": "café.txt"}
+    walk = kb_sync.walk_local
+    monkeypatch.setattr(kb_sync, "walk_local", lambda root, prefix: ((names.get(path, path), source) for path, source in walk(root, prefix)))
+    platform.add("café.txt", "remote copy")
+    platform.add("ok.txt", "ok")
+
+    assert push(platform, mirror) == 1
+
+    assert "skipped café.txt: " in capsys.readouterr().err
+    assert snapshot(platform) == {"ok.txt": (b"ok", {}), "café.txt": (b"remote copy", {})}
+
+
+def test_an_unreadable_directory_stops_the_push(platform, mirror, capsys):
+    write(mirror, {"ok.txt": "ok", "locked/x.txt": "x"})
+    platform.add("locked/x.txt", "x")
+    (mirror / "locked").chmod(0)
+    try:
+        assert push(platform, mirror) == 1
+    finally:
+        (mirror / "locked").chmod(0o755)
+
+    assert "locked" in capsys.readouterr().err and platform.requests == []
 
 
 def test_nfd_names_are_pushed_as_nfc(platform, mirror):
@@ -320,3 +360,89 @@ def test_a_file_the_platform_rejects_is_named(platform, mirror, capsys):
 
     assert '"bad.txt": metadata key "not a key" must match' in capsys.readouterr().err
     assert platform.documents == {}
+
+
+def test_the_block_runs_on_python_3_9():
+    source = Path(kb_sync.__file__).read_text()
+    tree = ast.parse(source, feature_version=(3, 9))
+
+    unions = [node.lineno for node in ast.walk(tree) if isinstance(node, ast.AnnAssign) and any(isinstance(part, ast.BinOp) for part in ast.walk(node.annotation))]
+    assert unions == []
+    assert not re.search(r"\.remove(prefix|suffix)\(|\bmatch \w+:|strict=|\bpairwise\b", source)
+
+
+def test_the_usage_text_lists_every_flag():
+    flags = set(re.findall(r'add_argument\("(--[a-z-]+)"', Path(kb_sync.__file__).read_text()))
+
+    assert flags and all(flag in kb_sync.__doc__ for flag in flags)
+
+
+def test_a_batch_older_than_half_an_hour_is_finished_and_the_rest_started_again(platform, mirror, monkeypatch):
+    monkeypatch.setattr(kb_sync, "clock", lambda: platform.now)
+    platform.put_seconds = 20 * 60
+    files = {f"f{number}.txt": f"content {number}" for number in range(5)}
+    write(mirror, files)
+
+    assert push(platform, mirror, "--jobs", "1") == 0
+
+    assert sorted(platform.documents) == sorted(files)
+    assert sorted(path for kind, path in platform.requests if kind == "put") == sorted(files)
+    assert len(platform.calls("startKnowledgeUploads")) == 3
+
+
+def test_a_document_whose_indexing_failed_is_uploaded_again(platform, mirror, capsys):
+    platform.add("a.txt", "alpha")
+    platform.documents["a.txt"]["status"] = "failed"
+    write(mirror, {"a.txt": "alpha", "a.txt.meta.json": {"k": "v"}})
+
+    assert push(platform, mirror) == 0
+
+    assert platform.puts == 1 and platform.documents["a.txt"]["status"] == "indexed"
+    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 1, metadata sent 0, deleted 0, unchanged 0, skipped 0"
+
+
+def test_a_state_file_that_cannot_be_read_counts_as_none(platform, mirror, capsys):
+    write(mirror, {"a.txt": "alpha"})
+    for content in ("", "{not json", "[]", '{"files": 3}'):
+        (mirror / ".kb-sync.json").write_text(content)
+
+        assert push(platform, mirror) == 0, content
+
+        assert capsys.readouterr().err.count(".kb-sync.json") == 1, content
+        assert json.loads((mirror / ".kb-sync.json").read_text())["files"].keys() == {"a.txt"}
+
+
+def test_a_refused_agent_token_is_read_again_or_reported_in_the_server_words(platform, mirror, monkeypatch, capsys):
+    write(mirror, {"a.txt": "alpha"})
+    monkeypatch.setenv("PLATFORM_AGENT_TOKEN", "stale")
+
+    assert push(platform, mirror) == 1
+    assert "Agent token is revoked or unknown" in capsys.readouterr().err
+
+    platform.refusals["chat"] = (403, "This token belongs to a chat. Re-source your credentials file and retry.")
+    monkeypatch.setenv("PLATFORM_AGENT_TOKEN", "chat")
+    assert push(platform, mirror) == 1
+    assert "belongs to a chat" in capsys.readouterr().err
+
+    (Path(os.environ["HOME"]) / ".env").write_text(f"export PLATFORM_AGENT_TOKEN={platform.token}\n")
+    assert push(platform, mirror) == 0
+    assert sorted(platform.documents) == ["a.txt"]
+
+
+def test_jobs_below_one_is_an_argument_error(platform, mirror):
+    for command in (["push", str(mirror), platform.id], ["pull", platform.id, str(mirror)]):
+        with pytest.raises(SystemExit) as stopped:
+            kb_sync.main([*command, "--jobs", "0"])
+        assert stopped.value.code == 2 and platform.requests == []
+
+
+def test_a_broken_transfer_is_reported_for_its_file_and_stops_the_deletes(platform, mirror, capsys):
+    platform.add("keep.txt", "keep")
+    platform.add("gone.txt", "gone")
+    write(mirror, {"keep.txt": "keep", "a.txt": "alpha", "b.txt": "beta"})
+    platform.garbled_puts = {1}
+
+    assert push(platform, mirror, "--jobs", "1") == 1
+
+    assert "failed a.txt: " in capsys.readouterr().err
+    assert sorted(platform.documents) == ["b.txt", "gone.txt", "keep.txt"]

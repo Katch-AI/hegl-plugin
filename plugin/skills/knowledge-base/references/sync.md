@@ -3,7 +3,11 @@
 Syncs a directory with a Hegl knowledge base, sending only what changed. Save the block below as `kb_sync.py` and run it with `python3 kb_sync.py`; it needs only the Python standard library.
 
 ````python
-"""Sync a directory with a knowledge base: kb_sync.py push <dir> <knowledge_base_id> | pull <knowledge_base_id> <dir>"""
+"""Sync a directory with a knowledge base.
+
+kb_sync.py push <dir> <knowledge_base_id> [--prefix P] [--no-delete] [--allow-mass-delete] [--dry-run] [--jobs N]
+kb_sync.py pull <knowledge_base_id> <dir> [--prefix P] [--only originals,text,metadata] [--dry-run] [--jobs N]
+"""
 import argparse
 import hashlib
 import json
@@ -17,6 +21,8 @@ import unicodedata
 from bisect import bisect_left
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from http.client import HTTPException
+from typing import Optional
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -30,6 +36,10 @@ MAX_PATH_BYTES = 1024
 BATCH_FILES = 500
 BATCH_BYTES = 2 * 1024**3
 PULL_BATCH_FILES = 100
+# The server drops an upload 65 minutes after it is started, so a batch is finished well inside that.
+BATCH_SECONDS = 30 * 60
+LATE = object()
+clock = time.monotonic
 RETRIES = 5
 RETRY_WAIT = 3
 RETRY_MESSAGE = "try again shortly"
@@ -72,9 +82,9 @@ class PlatformError(Exception):
 class LocalFile:
     sha256: str
     size: int
-    sidecar: dict | None
-    sidecar_sha256: str | None
-    token: str | None
+    sidecar: Optional[dict]
+    sidecar_sha256: Optional[str]
+    token: Optional[str]
     source: str = ""
     mtime_ns: int = 0
 
@@ -120,9 +130,16 @@ def agent_token_from_files():
     return token
 
 
+def refusal(error):
+    try:
+        return json.load(error)["errors"][0]["message"]
+    except (ValueError, LookupError, TypeError):
+        return str(error)
+
+
 class Platform:
     def __init__(self, url, token, refresh=None):
-        self.url, self.token, self.refresh = url, token, refresh
+        self.url, self.token, self.refresh, self.agent = url, token, refresh, refresh is not None
 
     def post(self, payload):
         headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json", "User-Agent": USER_AGENT}
@@ -136,12 +153,12 @@ class Platform:
         try:
             body = self.post(payload)
         except HTTPError as error:
-            if error.code != 401:
+            if error.code not in ((401, 403) if self.agent else (401,)):
                 raise
             # A dead token is rate-limited as an anonymous caller, so it is tried again only with a different token.
             fresh = self.refresh() if self.refresh else None
             if not fresh or fresh == self.token:
-                raise PlatformError("the token has expired; issue a new one") from None
+                raise PlatformError(refusal(error) if self.agent else "the token has expired; issue a new one") from None
             self.token, self.refresh = fresh, None
             body = self.post(payload)
         if body.get("errors"):
@@ -195,10 +212,14 @@ class State:
         try:
             with open(os.path.join(root, STATE_FILE)) as stored:
                 data = json.load(stored)
+            own = data["knowledge_base_id"] == knowledge_base_id and data["prefix"] == prefix
+            files = {path: dict(entry) for path, entry in data["files"].items()}
         except FileNotFoundError:
             return cls(root, knowledge_base_id, prefix)
-        own = data["knowledge_base_id"] == knowledge_base_id and data["prefix"] == prefix
-        return cls(root, knowledge_base_id, prefix, data["files"] if own else {}, foreign=not own)
+        except (ValueError, LookupError, TypeError, AttributeError):
+            print(f"ignoring {STATE_FILE}: it cannot be read, so everything is compared again", file=sys.stderr)
+            return cls(root, knowledge_base_id, prefix)
+        return cls(root, knowledge_base_id, prefix, files if own else {}, foreign=not own)
 
     def remember(self, path, file):
         entry = self.files.setdefault(path, {})
@@ -219,8 +240,8 @@ def original_of(path):
     return path[:-len(suffix)] if suffix else None
 
 
-def ignored(path, prefix):
-    return path == prefix + STATE_FILE or path.endswith(".part")
+def ignored(path):
+    return path.rsplit("/", 1)[-1] == STATE_FILE or path.endswith(".part")
 
 
 def path_problem(path):
@@ -266,18 +287,22 @@ def walk_local(root, prefix):
 
 
 def scan_local(root, prefix, state):
-    found, files, skipped = {}, {}, []
+    """Returns the files to push, the skipped ones with reasons, and every remote path a local file that is not pushed stands for."""
+    found, files, skipped, collided = {}, {}, [], set()
     for path, source in walk_local(root, prefix):
         if path in found:
-            skipped.append((path, "two local names differ only in Unicode normalization"))
+            collided.add(path)
         found.setdefault(path, source)
+    skipped += [(path, "two local names differ only in Unicode normalization") for path in sorted(collided)]
     for path, source in sorted(found.items()):
-        if ignored(path, prefix):
+        if ignored(path) or path in collided:
             continue
         original = original_of(path)
         if original is not None:
             if original not in found:
                 skipped.append((path, "it has no original file"))
+            elif not path.endswith(RESERVED):
+                skipped.append((path, f"its ending must be lower case, like {SIDECAR}, to be used"))
             continue
         status = os.lstat(source)
         problem = path_problem(path)
@@ -307,12 +332,14 @@ def scan_local(root, prefix, state):
         sha256 = content_sha256(source, status, known)
         in_sync = known.get("sha256") == sha256 and known.get("sidecar_sha256") == sidecar_sha256
         files[path] = LocalFile(sha256, status.st_size, sidecar, sidecar_sha256, known.get("token") if in_sync else None, source, status.st_mtime_ns)
-    return files, skipped
+    keep = (set(found) - set(files)) | {original_of(path) or path for path, _ in skipped}
+    return files, skipped, keep
 
 
 def kept(path, keep):
+    """Whether push must leave a remote path alone: the mirror cannot hold its name, or a local file that was not pushed stands for it."""
     parts = path.split("/")
-    return any("/".join(parts[:count]) in keep for count in range(1, len(parts) + 1))
+    return ignored(path) or any("/".join(parts[:count]) in keep for count in range(1, len(parts) + 1))
 
 
 def beneath(paths, directory):
@@ -338,7 +365,7 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
                 if delete or beneath(paths, f"{path}/"):
                     walk(f"{path}/")
             elif file is None:
-                if delete and not kept(path, keep) and not ignored(path, prefix):
+                if delete and not kept(path, keep):
                     plan.delete_paths.append(path)
             elif file.token == entry["hash"] or (file.sidecar is None and file.sha256 == entry["sha256"]):
                 file.token = entry["hash"]
@@ -352,11 +379,10 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
     return plan
 
 
-def batches(plan, local):
+def batches(weights, most):
     batch, size = [], 0
-    for path in plan.send:
-        weight = 0 if path in plan.metadata_only else local[path].size
-        if batch and (len(batch) == BATCH_FILES or size + weight > BATCH_BYTES):
+    for path, weight in weights:
+        if batch and (len(batch) == most or size + weight > BATCH_BYTES):
             yield batch
             batch, size = [], 0
         batch.append(path)
@@ -365,13 +391,19 @@ def batches(plan, local):
         yield batch
 
 
+def attempt(transfer, *arguments):
+    """Runs one file's transfer and returns why it failed, or None."""
+    try:
+        transfer(*arguments)
+    except (OSError, HTTPException, PlatformError, ValueError) as error:
+        return str(error) or type(error).__name__
+    return None
+
+
 def put_file(url, file):
     headers = {"Content-Length": str(file.size), "Content-Type": "application/octet-stream", "User-Agent": USER_AGENT}
-    try:
-        with open(file.source, "rb") as content:
-            urlopen(Request(url, data=content, method="PUT", headers=headers), timeout=3600).close()
-    except OSError as error:
-        return str(error)
+    with open(file.source, "rb") as content:
+        urlopen(Request(url, data=content, method="PUT", headers=headers), timeout=3600).close()
 
 
 def upload_input(path, file):
@@ -382,20 +414,26 @@ def upload_input(path, file):
 def send_batch(platform, knowledge_base_id, batch, local, jobs):
     uploads = platform.start_uploads(knowledge_base_id, [upload_input(path, local[path]) for path in batch])
     slots = {upload["path"]: upload for upload in uploads if not upload["unchanged"]}
+    started = clock()
+
+    def put(path):
+        return LATE if clock() - started > BATCH_SECONDS else attempt(put_file, slots[path]["uploadUrl"], local[path])
+
     with ThreadPoolExecutor(jobs) as pool:
-        problems = pool.map(lambda path: put_file(slots[path]["uploadUrl"], local[path]), slots)
-        failures = {path: problem for path, problem in zip(slots, problems) if problem}
-    pending = {slots[path]["id"]: path for path in slots if path not in failures}
-    for attempt in range(RETRIES + 1):
+        results = dict(zip(slots, pool.map(put, slots)))
+    late = [path for path in slots if results[path] is LATE]
+    failures = {path: problem for path, problem in results.items() if problem is not None and problem is not LATE}
+    pending = {slots[path]["id"]: path for path in slots if results[path] is None}
+    for turn in range(RETRIES + 1):
         if not pending:
             break
-        if attempt:
+        if turn:
             time.sleep(RETRY_WAIT)
         errors = {error["path"]: error["message"] for error in platform.finish_uploads(knowledge_base_id, list(pending))}
         failures.update({path: message for path, message in errors.items() if RETRY_MESSAGE not in message})
         pending = {upload_id: path for upload_id, path in pending.items() if RETRY_MESSAGE in errors.get(path, "")}
     failures.update({path: "it is still being indexed" for path in pending.values()})
-    sent = [path for path in batch if path not in failures]
+    sent = [path for path in batch if path not in failures and path not in late]
     # A token is remembered only for what this push sent: a write in between must show up as a difference next time.
     for document in platform.documents_at(knowledge_base_id, sent):
         file = local[document["path"]]
@@ -403,7 +441,7 @@ def send_batch(platform, knowledge_base_id, batch, local, jobs):
             file.token = document["syncHash"]
     uploaded = [path for path in sent if path in slots]
     updated = [path for path in sent if path not in slots and local[path].sidecar is not None]
-    return uploaded, updated, failures
+    return uploaded, updated, failures, late
 
 
 def directory_prefix(prefix):
@@ -416,10 +454,9 @@ def push(args, platform):
         raise PlatformError(f"{args.dir} is not a directory")
     prefix = directory_prefix(args.prefix)
     state = State.load(args.dir, args.knowledge_base_id, prefix)
-    local, skipped = scan_local(args.dir, prefix, state)
+    local, skipped, keep = scan_local(args.dir, prefix, state)
     for path, reason in skipped:
         print(f"skipped {path}: {reason}", file=sys.stderr)
-    keep = {original_of(path) or path for path, _ in skipped}
     plan = plan_push(local, platform, args.knowledge_base_id, prefix, delete=not args.no_delete, keep=keep)
     doomed = len(plan.delete_paths)
     if 2 * doomed > plan.remote_count and not args.allow_mass_delete:
@@ -435,8 +472,11 @@ def push(args, platform):
             print(f"delete {path}")
         counts = {"uploaded": len(plan.send) - len(plan.metadata_only), "metadata sent": len(plan.metadata_only), "deleted": doomed}
     else:
-        for batch in batches(plan, local):
-            uploaded, updated, failures = send_batch(platform, args.knowledge_base_id, batch, local, args.jobs)
+        queue = list(batches([(path, 0 if path in plan.metadata_only else local[path].size) for path in plan.send], BATCH_FILES))
+        while queue:
+            batch = queue.pop(0)
+            uploaded, updated, failures, late = send_batch(platform, args.knowledge_base_id, batch, local, args.jobs)
+            queue[:0] = [late] if late else []
             counts["uploaded"] += len(uploaded)
             counts["metadata sent"] += len(updated)
             failed.update(failures)
@@ -535,7 +575,7 @@ def plan_pull(state, root, platform, knowledge_base_id, prefix, only):
                 raise PlatformError(f"{path!r} cannot be written as a file name; nothing was written")
             if entry["directory"]:
                 walk(f"{path}/")
-            elif ignored(path, prefix):
+            elif ignored(path):
                 plan.reserved.append(path)
             else:
                 present.add(path)
@@ -547,7 +587,7 @@ def plan_pull(state, root, platform, knowledge_base_id, prefix, only):
     plan.conflicts = find_conflicts(present, case_insensitive(root))
     plan.delete_local = [path for path in tracked if path not in present and state.files[path].get("token")]
     for path, _ in walk_local(root, prefix) if os.path.isdir(root) else []:
-        if (original_of(path) or path) not in present | state.files.keys() and not ignored(path, prefix):
+        if (original_of(path) or path) not in present | state.files.keys() and not ignored(path):
             plan.untracked.append(path)
     plan.untracked.sort()
     return plan
@@ -584,8 +624,8 @@ def render_text(pages):
     return "\n\n".join(rendered).rstrip("\n") + "\n"
 
 
-def fetch_one(document, source, known, only):
-    entry = dict(known)
+def fetch_one(document, source, known, only, entry):
+    entry.update(known)
     if "originals" in only:
         current = os.path.isfile(source) and content_sha256(source, os.stat(source), known) == document["contentSha256"]
         if not current:
@@ -609,19 +649,6 @@ def fetch_one(document, source, known, only):
                 write_file(source + TEXT, render_text(json.load(response)["pages"]).encode())
         entry["text_stamp"] = stamp
     entry["token"] = document["syncHash"]
-    return entry
-
-
-def pull_batches(fetch):
-    batch, size = [], 0
-    for path, weight in fetch.items():
-        if batch and (len(batch) == PULL_BATCH_FILES or size + weight > BATCH_BYTES):
-            yield batch
-            batch, size = [], 0
-        batch.append(path)
-        size += weight
-    if batch:
-        yield batch
 
 
 def remove_local(root, source, entry):
@@ -661,7 +688,7 @@ def pull(args, platform):
         print(f"untracked {path}")
     if len(plan.untracked) > 20:
         print(f"untracked: {len(plan.untracked) - 20} more")
-    failed, fetched, no_text = {}, 0, 0
+    failed, fetched, no_text, doomed = {}, 0, 0, plan.delete_local
     if args.dry_run:
         for line in [f"fetch {path}" for path in plan.fetch] + [f"delete {path}" for path in plan.delete_local]:
             print(line)
@@ -670,31 +697,30 @@ def pull(args, platform):
         os.makedirs(root, exist_ok=True)
 
         def fetch(document):
-            path = document["path"]
-            try:
-                return fetch_one(document, local_path(root, prefix, path), state.files.get(path, {}), only)
-            except (OSError, PlatformError, ValueError) as error:
-                return str(error)
+            path, entry = document["path"], {}
+            return attempt(fetch_one, document, local_path(root, prefix, path), state.files.get(path, {}), only, entry), entry
 
-        for batch in pull_batches(plan.fetch):
+        for batch in batches(plan.fetch.items(), PULL_BATCH_FILES):
             documents = list(platform.documents_at(args.knowledge_base_id, batch, "links"))
             with ThreadPoolExecutor(args.jobs) as pool:
                 results = list(pool.map(fetch, documents))
-            for document, result in zip(documents, results):
-                if isinstance(result, str):
-                    failed[document["path"]] = result
+            for document, (problem, entry) in zip(documents, results):
+                if problem is not None:
+                    failed[document["path"]] = problem
                     continue
-                state.files[document["path"]] = result
+                state.files[document["path"]] = entry
                 fetched += 1
-                no_text += "text" in only and result["text_stamp"] == "-"
+                no_text += "text" in only and entry["text_stamp"] == "-"
             state.save()
         for path, reason in failed.items():
             print(f"failed {path}: {reason}", file=sys.stderr)
-        for path in plan.delete_local:
+        # Like push, nothing is deleted after a failure: a re-run fetches what is missing first.
+        doomed = [] if failed else plan.delete_local
+        for path in doomed:
             remove_local(root, local_path(root, prefix, path), state.files.pop(path))
-        if plan.fetch or plan.delete_local:
+        if plan.fetch or doomed:
             state.save()
-    counts = {"fetched": fetched, "deleted": len(plan.delete_local), "unchanged": plan.remote_count - len(plan.fetch),
+    counts = {"fetched": fetched, "deleted": len(doomed), "unchanged": plan.remote_count - len(plan.fetch),
               "no text yet": no_text, "untracked": len(plan.untracked)}
     summary = ", ".join(f"{name} {count}" for name, count in counts.items()) + (f", failed {len(failed)}" if failed else "")
     if not plan.fetch and not plan.delete_local:
@@ -711,8 +737,14 @@ def connect():
     return Platform(url, knowledge_token) if knowledge_token else Platform(url, agent_token, refresh=agent_token_from_files)
 
 
+def jobs(text):
+    if int(text) < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return int(text)
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("push", help="make the knowledge base match a directory")
     command.add_argument("dir")
@@ -721,18 +753,18 @@ def main(argv=None):
     command.add_argument("--no-delete", action="store_true", help="keep documents that have no local file")
     command.add_argument("--allow-mass-delete", action="store_true", help="delete even more than half of the documents")
     command.add_argument("--dry-run", action="store_true", help="print what would change and write nothing")
-    command.add_argument("--jobs", type=int, default=4, help="parallel transfers")
+    command.add_argument("--jobs", type=jobs, default=4, help="parallel transfers")
     command = commands.add_parser("pull", help="make a directory match the knowledge base")
     command.add_argument("knowledge_base_id")
     command.add_argument("dir")
     command.add_argument("--prefix", default="", help="sync only this directory of the knowledge base")
     command.add_argument("--only", default=",".join(PARTS), help="what to write: originals, text (.extracted.md), metadata (.meta.json)")
     command.add_argument("--dry-run", action="store_true", help="print what would change and write nothing")
-    command.add_argument("--jobs", type=int, default=4, help="parallel transfers")
+    command.add_argument("--jobs", type=jobs, default=4, help="parallel transfers")
     args = parser.parse_args(argv)
     try:
         return {"push": push, "pull": pull}[args.command](args, connect())
-    except (PlatformError, OSError) as error:
+    except (PlatformError, OSError, HTTPException) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 

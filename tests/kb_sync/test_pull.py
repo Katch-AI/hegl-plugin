@@ -263,3 +263,17 @@ def test_a_file_whose_upload_failed_is_not_deleted_by_pull(platform, mirror):
     assert pull(platform, mirror) == 0
 
     assert (mirror / "a.txt").read_bytes() == b"alpha"
+
+
+def test_a_failed_fetch_stops_the_local_deletes(platform, mirror):
+    seed(platform)
+    assert pull(platform, mirror) == 0
+    del platform.documents["a.txt"]
+    platform.add("new.txt", "new")
+    platform.corrupt_downloads = 1
+
+    assert pull(platform, mirror) == 1
+
+    assert (mirror / "a.txt").exists() and not (mirror / "new.txt").exists()
+    assert pull(platform, mirror) == 0
+    assert not (mirror / "a.txt").exists() and (mirror / "new.txt").read_bytes() == b"new"
