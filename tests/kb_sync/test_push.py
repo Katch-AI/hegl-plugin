@@ -249,7 +249,7 @@ def test_interrupted_push_resumes(platform, mirror, capsys):
     before = len(platform.requests)
     assert push(platform, mirror, "--allow-mass-delete") == 0
     assert [request for request in platform.requests[before:] if request[0] == "put"] == [("put", name) for name in missing]
-    assert sorted(platform.documents) == sorted(files)
+    assert sorted(platform.documents) == sorted([*files, "old.txt"]) and "not pulled, left alone: 1 documents" in capsys.readouterr().err
     assert platform.documents["f0.txt"]["metadata"] == {"k": "v"}
 
     before = len(platform.requests)
@@ -317,7 +317,7 @@ def test_push_refuses_a_directory_that_mirrors_something_else(platform, tmp_path
     cases = [
         ({"knowledge_base_id": "kb_other", "prefix": ""}, "", (), "this directory mirrors kb_other at its root"),
         ({"knowledge_base_id": "kb_1", "prefix": "docs/"}, "", ("--prefix", "other"), "this directory mirrors kb_1 at docs/"),
-        ({"knowledge_base_id": "kb_1", "prefix": ""}, "docs", ("--prefix", "docs"), "which is a mirror; push that directory"),
+        ({"knowledge_base_id": "kb_1", "prefix": ""}, "docs", ("--prefix", "docs"), "which mirrors this knowledge base; push that directory, or pull into this one first"),
     ]
     for number, (state, pushed, options, message) in enumerate(cases):
         directory = tmp_path / f"case{number}"
@@ -419,15 +419,91 @@ def test_a_document_whose_indexing_failed_is_uploaded_again(platform, mirror, ca
     assert capsys.readouterr().out.splitlines()[-1] == "uploaded 1, metadata sent 0, deleted 0, unchanged 0, skipped 0"
 
 
-def test_a_state_file_that_cannot_be_read_counts_as_none(platform, mirror, capsys):
+def test_push_stops_at_a_state_file_it_cannot_read(platform, mirror, capsys):
     write(mirror, {"a.txt": "alpha"})
+    platform.add("unpulled.txt", "never fetched")
     for content in ("", "{not json", "[]", '{"files": 3}'):
         (mirror / ".kb-sync.json").write_text(content)
+        before = len(platform.requests)
 
-        assert push(platform, mirror) == 0, content
+        assert push(platform, mirror) == 1, content
 
-        assert capsys.readouterr().err.count(".kb-sync.json") == 1, content
-        assert json.loads((mirror / ".kb-sync.json").read_text())["files"].keys() == {"a.txt"}
+        assert ".kb-sync.json cannot be read" in capsys.readouterr().err and platform.requests[before:] == [], content
+        assert (mirror / ".kb-sync.json").read_text() == content
+
+
+def test_the_token_goes_to_no_other_host_and_over_no_plain_connection(platform, mirror, monkeypatch, capsys):
+    write(mirror, {"a.txt": "alpha"})
+    platform.redirect_to = f"{platform.origin}/collect"
+
+    assert push(platform, mirror) == 1
+
+    assert platform.collected == [] and capsys.readouterr().err == "error: HTTP Error 302: Found\n"
+    platform.redirect_to = None
+    for url in ("http://192.0.2.1:9/graphql", "ftp://localhost/graphql", "graphql"):
+        monkeypatch.setenv("PLATFORM_GRAPHQL_URL", url)
+        assert push(platform, mirror) == 1, url
+        assert capsys.readouterr().err == "error: PLATFORM_GRAPHQL_URL must be https\n", url
+    assert platform.requests == []
+
+
+def test_answers_and_files_the_tool_cannot_read_are_one_line_errors(platform, mirror, monkeypatch, capsys):
+    write(mirror, {"a.txt": "alpha"})
+    for answer, message in ((b"<html>challenge</html>", "error: the server did not answer with JSON\n"), (b'{"ok": true}', "error: the server's answer has no data\n"), (b"[]", "error: the server's answer has no data\n")):
+        platform.raw_answer = answer
+        assert push(platform, mirror) == 1, answer
+        assert capsys.readouterr().err == message, answer
+    platform.raw_answer = None
+    (Path(os.environ["HOME"]) / ".env").write_text("NOTE='it's broken\nOTHER=\"two\nlines\"\nexport PLATFORM_AGENT_TOKEN=agent-token\n")
+    monkeypatch.setenv("PLATFORM_AGENT_TOKEN", "stale")
+    assert push(platform, mirror) == 0
+
+
+def test_a_presigned_link_is_never_printed():
+    def fail():
+        raise kb_sync.HTTPException("URL can't contain control characters. '/key name?X-Amz-Signature=SECRETSIG&X-Amz-Date=1' (found at least ' ')")
+
+    assert kb_sync.attempt(fail) == "URL can't contain control characters. '/key name' (found at least ' ')"
+
+
+def test_push_ignores_tool_and_system_files(platform, mirror, capsys):
+    write(mirror, {"a.txt": "alpha", ".hidden": "kept as today", ".git/config": "[core]", "sub/.git/HEAD": "ref", ".DS_Store": "x", "sub/.DS_Store": "x", "half.part": "x"})
+    for path in (".git/config", "sub/.DS_Store", "half.part", "gone.txt"):
+        platform.add(path, "remote copy")
+
+    assert push(platform, mirror) == 0
+
+    captured = capsys.readouterr()
+    assert captured.err == "ignored: 5\n" and captured.out.splitlines()[-1] == "uploaded 2, metadata sent 0, deleted 1, unchanged 0, skipped 0"
+    assert sorted(platform.documents) == [".git/config", ".hidden", "a.txt", "half.part", "sub/.DS_Store"]
+    assert platform.documents[".git/config"]["bytes"] == b"remote copy"
+
+
+def test_the_state_file_is_written_at_most_every_thirty_seconds(platform, mirror, monkeypatch):
+    saves, now = [], [0.0]
+    save = kb_sync.write_file
+    monkeypatch.setattr(kb_sync, "write_file", lambda target, data: (saves.append(target) if target.endswith(".kb-sync.json") else None, save(target, data))[1])
+    monkeypatch.setattr(kb_sync, "clock", lambda: now[0])
+    monkeypatch.setattr(kb_sync, "BATCH_FILES", 2)
+    monkeypatch.setattr(kb_sync, "PULL_BATCH_FILES", 2)
+    write(mirror, {f"{number}.txt": f"file {number}" for number in range(9)})
+
+    assert push(platform, mirror) == 0
+    assert len(saves) == 1 and json.loads((mirror / ".kb-sync.json").read_text())["files"].keys() == {f"{number}.txt" for number in range(9)}
+
+    other = mirror.parent / "other"
+    assert kb_sync.main(["pull", platform.id, str(other)]) == 0
+    assert len(saves) == 3
+
+    fetch_one = kb_sync.fetch_one
+
+    def slow(*arguments):
+        now[0] += 20
+        return fetch_one(*arguments)
+
+    monkeypatch.setattr(kb_sync, "fetch_one", slow)
+    assert kb_sync.main(["pull", platform.id, str(mirror.parent / "third"), "--jobs", "1"]) == 0
+    assert len(saves) == 3 + 1 + 5
 
 
 def test_a_refused_agent_token_is_read_again_or_reported_in_the_server_words(platform, mirror, monkeypatch, capsys):
@@ -477,6 +553,11 @@ def test_an_upload_too_slow_for_the_server_is_given_up_and_the_rest_are_kept(pla
 
         assert "failed big.bin: too slow to upload within the server's 65-minute window" in capsys.readouterr().err
         assert sorted(platform.documents) == ["a.txt", "z.txt"]
+
+
+def test_names_windows_cannot_hold(monkeypatch):
+    monkeypatch.setattr(kb_sync, "WINDOWS", True)
+    assert all(kb_sync.unsafe_name(f"a{character}b") for character in '<>"|?*')
 
 
 def test_urls_the_tool_opens_are_https_or_local():

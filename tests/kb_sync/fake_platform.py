@@ -223,6 +223,9 @@ class FakePlatform:
         self.text_objects = {}
         self.before_documents = None
         self.stamps = 0
+        self.redirect_to = None
+        self.raw_answer = None
+        self.collected = []
         self.lock = threading.RLock()
         self.server = None
 
@@ -243,6 +246,14 @@ class FakePlatform:
                 return self.rfile.read(int(self.headers["Content-Length"]))
 
             def do_POST(self):
+                if fake.redirect_to:
+                    self.send_response(302)
+                    self.send_header("Location", fake.redirect_to)
+                    self.send_header("Content-Length", "0")
+                    return self.end_headers()
+                if fake.raw_answer is not None:
+                    self.body()
+                    return self.answer(200, fake.raw_answer)
                 try:
                     payload = strict_json(self.body())
                 except ValueError:
@@ -269,6 +280,9 @@ class FakePlatform:
                     self.answer(status)
 
             def do_GET(self):
+                if self.path == "/collect":
+                    fake.collected.append(self.headers.get("Authorization"))
+                    return self.answer(200, b"{}")
                 with fake.lock:
                     body = fake.get(*self.path.strip("/").split("/"))
                 self.answer(404) if body is None else self.answer(200, body)

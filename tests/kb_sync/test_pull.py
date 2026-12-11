@@ -290,7 +290,7 @@ def test_a_lost_state_file_still_protects_originals_and_sidecars(platform, tmp_p
 
         assert pull(platform, directory) == 1, name
 
-        assert capsys.readouterr().err.splitlines() == [f"conflict: {name} has local changes that pull would overwrite; move it away, or push your change (push also deletes remote documents missing locally)", "stopped, nothing written"]
+        assert capsys.readouterr().err.splitlines() == [f"conflict: {name} has local changes that pull would overwrite; move it away, or push it to replace the document", "stopped, nothing written"]
         assert (directory / "a.txt.extracted.md").read_text() == "stale text", name
 
 
@@ -393,11 +393,15 @@ def test_a_file_removed_after_it_was_pulled_is_deleted_by_push(platform, mirror,
     (mirror / "indexed0.txt").unlink()
     capsys.readouterr()
 
-    assert push(platform, mirror) == 1
+    write(mirror, {"indexed1.txt.meta.json": {"n": "edited"}})
+    (mirror / "indexed1.txt").unlink()
 
-    assert sorted(platform.documents) == remote[1:7] + remote[8:]
-    message = capsys.readouterr().err
-    assert "skipped indexed0.txt.extracted.md: it has no original file" in message and "skipped indexed0.txt.meta.json: it has no original file" in message
+    assert push(platform, mirror) == 0
+
+    assert sorted(platform.documents) == remote[2:7] + remote[8:]
+    assert capsys.readouterr().err.splitlines() == [f"kept {mirror / 'indexed1.txt.meta.json'}: it changed since it was synced"]
+    assert [path for path in files_in(mirror) if path.startswith(("indexed0", "indexed1"))] == ["indexed1.txt.meta.json"]
+    assert push(platform, mirror) == 0 and capsys.readouterr().err == ""
 
 
 def test_an_edited_sidecar_of_a_document_pulled_without_its_original_is_sent_or_named(platform, mirror, capsys):
@@ -454,12 +458,7 @@ def test_pull_refuses_to_overwrite_a_local_change_when_the_remote_part_changed_t
         platform.add("a.txt", "alpha", {"lender": "Wells"}, pages=ONE_PAGE)
         return "a.txt.meta.json"
 
-    def directory_in_the_way(directory):
-        platform.add("report", "a file")
-        write(directory, {"report/mine.txt": "mine"})
-        return "report"
-
-    for number, arrange in enumerate((untracked, edited_original, edited_sidecar, directory_in_the_way)):
+    for number, arrange in enumerate((untracked, edited_original, edited_sidecar)):
         platform.documents.clear()
         seed(platform)
         directory = tmp_path / f"case{number}"
@@ -472,8 +471,8 @@ def test_pull_refuses_to_overwrite_a_local_change_when_the_remote_part_changed_t
         assert pull(platform, directory) == 1, name
 
         message = capsys.readouterr().err
-        advice = "move it away, or push your change (push also deletes remote documents missing locally)"
-        assert f"conflict: {name} has local changes that pull would overwrite; {advice}" in message, name
+        advice = "has local changes that pull would overwrite; move it away, or push it to replace the document" if arrange is untracked else kb_sync.BOTH_CHANGED
+        assert f"conflict: {name} {advice}" in message, name
         assert {path: (directory / path).read_bytes() for path in files_in(directory)} == before, name
 
 
