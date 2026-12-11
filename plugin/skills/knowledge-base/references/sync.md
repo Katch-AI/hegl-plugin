@@ -113,6 +113,7 @@ class PushPlan:
     stale: list = field(default_factory=list)
     conflicts: list = field(default_factory=list)
     removed: list = field(default_factory=list)
+    missing: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -296,7 +297,7 @@ class State:
     def __init__(self, root, knowledge_base_id, prefix):
         self.root, self.knowledge_base_id, self.prefix = root, knowledge_base_id, prefix
         self.files, self.foreign, self.unreadable, self.exists = {}, None, False, False
-        self.orphans, self.saved, self.dirty, self.first_push = set(), clock(), False, False
+        self.orphans, self.saved, self.dirty, self.pending = set(), clock(), False, {}
 
     @classmethod
     def load(cls, root, knowledge_base_id, prefix):
@@ -308,7 +309,8 @@ class State:
             files = {path: dict(entry) for path, entry in data["files"].items()
                      if path.startswith(prefix) and not any(unsafe_name(name) for name in path[len(prefix):].split("/"))}
             state.files = {} if state.foreign else files
-            state.orphans, state.exists, state.first_push = set(data.get("orphans", [])), True, data.get("first_push") is True
+            state.orphans, state.exists = set(data.get("orphans", [])), True
+            state.pending = data["pending_deletes"] if isinstance(data.get("pending_deletes"), dict) else {}
         except FileNotFoundError:
             pass
         except (ValueError, LookupError, TypeError, AttributeError):
@@ -334,7 +336,7 @@ class State:
 
     def save(self):
         data = {"knowledge_base_id": self.knowledge_base_id, "prefix": self.prefix, "files": self.files, "orphans": sorted(self.orphans),
-                "first_push": self.first_push}
+                "pending_deletes": self.pending}
         write_file(os.path.join(self.root, STATE_FILE), json.dumps(data).encode())
         self.saved, self.dirty = clock(), False
 
@@ -517,8 +519,7 @@ def removed_and_changed(known, entry):
 
 
 def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=frozenset(), state=None):
-    # Until a first push of a directory never synced has finished, the state file lists only what that push got to.
-    known, listed = (state.files, state.exists and not state.first_push) if state else ({}, False)
+    known, listed, pending = (state.files, state.exists, state.pending) if state else ({}, False, {})
     paths = sorted(local)
     plan = PushPlan([], [], 0)
     settled, seen, doubtful, withheld = set(), set(), [], set()
@@ -534,7 +535,7 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
             path = directory + entry["name"]
             file = local.get(path)
             if entry["directory"]:
-                if not unsafe_name(entry["name"]) and (delete or beneath(paths, f"{path}/")):
+                if not unsafe_name(entry["name"]) and (delete or not listed or beneath(paths, f"{path}/")):
                     walk(f"{path}/")
                 continue
             seen.add(path)
@@ -542,7 +543,12 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
                 # With a state file, only a path it says was on this disk is one the user removed.
                 if kept(path, keep):
                     pass
-                elif listed and "size" not in known.get(path, {}):
+                elif not listed or (path in pending and "size" not in known.get(path, {})):
+                    # What a first push found missing here stays deletable until a push deletes it, at the version it saw.
+                    plan.missing[path] = pending.get(path, entry["hash"]) if listed else entry["hash"]
+                    if delete:
+                        (plan.delete_paths if plan.missing[path] == entry["hash"] else plan.removed).append(path)
+                elif "size" not in known.get(path, {}):
                     plan.unpulled.append(path)
                 elif delete and removed_and_changed(known.get(path, {}), entry):
                     plan.removed.append(path)
@@ -714,7 +720,6 @@ def push(args, platform):
     above = None if state.exists else mirror_above(args.dir, args.knowledge_base_id)
     if above:
         raise PlatformError(f"{args.dir} is inside {above}, which mirrors this knowledge base; push that directory, or pull into this one first")
-    state.first_push = state.first_push or not state.exists
     local, skipped, keep, passed = scan_local(args.dir, prefix, state)
     if passed:
         print(f"ignored: {passed}", file=sys.stderr)
@@ -749,6 +754,8 @@ def push(args, platform):
             print(f"delete {path}")
         counts = {"uploaded": len(plan.send) - len(plan.metadata_only), "metadata sent": len(plan.metadata_only), "deleted": doomed}
     else:
+        walked = not state.exists or not args.no_delete
+        state.pending = plan.missing if walked else {path: token for path, token in state.pending.items() if path not in local}
         try:
             queue = list(batches([(path, 0 if path in plan.metadata_only else local[path].size) for path in plan.send], BATCH_FILES))
             while queue:
@@ -767,12 +774,12 @@ def push(args, platform):
             for chunk in chunks(plan.delete_paths, 500) if not failed else []:
                 counts["deleted"] += platform.delete_paths(args.knowledge_base_id, chunk)
                 for path in chunk:
+                    state.pending.pop(path, None)
                     entry, source = state.files.pop(path, None), local_path(args.dir, prefix, path)
                     if entry and not remove_local(args.dir, source, entry, prune=False):
                         state.orphans.add(path + SIDECAR)
             for path, file in local.items():
                 state.remember(path, file)
-            state.first_push = state.first_push and bool(failed or args.no_delete)
         finally:
             state.save()
     held_back = len(plan.stale) + len(plan.conflicts)
@@ -1039,7 +1046,7 @@ def pull(args, platform):
     if state.unreadable and os.listdir(root) != [STATE_FILE]:
         raise PlatformError(f"{STATE_FILE} cannot be read, so pull cannot tell which files it wrote; nothing was written. "
                             f"Remove it to compare every file again.")
-    state.first_push = False
+    state.pending = {}
     plan = plan_pull(state, root, platform, args.knowledge_base_id, prefix, only)
     if plan.unmirrored:
         print(f"not mirrored: {plan.unmirrored_count} documents whose names this directory cannot hold, such as {plan.unmirrored[0]}", file=sys.stderr)

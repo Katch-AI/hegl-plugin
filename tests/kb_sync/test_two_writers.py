@@ -127,25 +127,53 @@ def test_a_file_removed_here_and_changed_remotely_is_not_deleted(platform, mirro
     assert push(platform, mirror) == 0 and snapshot(platform) == remote
 
 
-def test_a_first_push_that_did_not_finish_still_deletes_what_was_there(platform, mirror, capsys):
-    platform.add("old.txt", "old")
+def test_an_unfinished_first_push_later_deletes_only_what_it_found_missing(platform, mirror, capsys):
+    for name in ("old.txt", "back.txt", "moved.txt"):
+        platform.add(name, name)
     write(mirror, {f"f{number}.txt": f"content {number}" for number in range(3)})
     platform.fail_puts = {2}
     assert push(platform, mirror, "--allow-mass-delete") == 1 and "old.txt" in platform.documents
-    assert push(platform, mirror, "--no-delete") == 0 and "old.txt" in platform.documents
+    assert set(json.loads((mirror / ".kb-sync.json").read_text())["pending_deletes"]) == {"old.txt", "back.txt", "moved.txt"}
+    platform.add("colleague.txt", "added after the first push")
+    platform.add("moved.txt", "changed after the first push")
+    write(mirror, {"back.txt": "back.txt"})
+    capsys.readouterr()
 
-    assert push(platform, mirror) == 0
+    assert push(platform, mirror) == 1
 
-    assert sorted(platform.documents) == ["f0.txt", "f1.txt", "f2.txt"]
+    assert capsys.readouterr().err.splitlines() == [
+        "conflict: moved.txt removed here, changed in the knowledge base; pull to get it back, or delete it there",
+        "not pulled, left alone: 1 documents whose originals are not in this directory"]
+    assert sorted(platform.documents) == ["back.txt", "colleague.txt", "f0.txt", "f1.txt", "f2.txt", "moved.txt"]
+    assert list(json.loads((mirror / ".kb-sync.json").read_text())["pending_deletes"]) == ["moved.txt"]
+    (mirror / "back.txt").unlink()
+    assert push(platform, mirror) == 1 and "back.txt" not in platform.documents and "colleague.txt" in platform.documents
+    assert pull(platform, mirror) == 0 and json.loads((mirror / ".kb-sync.json").read_text())["pending_deletes"] == {}
+
+
+def test_a_first_push_without_deletes_later_deletes_only_what_it_found_missing(platform, mirror, capsys):
+    platform.add("old.txt", "old")
+    platform.add("dir/old2.txt", "old2")
+    write(mirror, {"mine.txt": "mine"})
+    assert push(platform, mirror, "--no-delete") == 0
     platform.add("colleague.txt", "added later")
+    assert push(platform, mirror, "--no-delete") == 0
+
+    assert push(platform, mirror, "--allow-mass-delete") == 0
+
+    assert sorted(platform.documents) == ["colleague.txt", "mine.txt"]
+    assert json.loads((mirror / ".kb-sync.json").read_text())["pending_deletes"] == {}
+
+    state = json.loads((mirror / ".kb-sync.json").read_text())
+    del state["pending_deletes"]
+    (mirror / ".kb-sync.json").write_text(json.dumps({**state, "first_push": True}))
     assert push(platform, mirror) == 0 and "colleague.txt" in platform.documents
 
     other = mirror.parent / "other"
-    write(other, {"mine.txt": "mine"})
-    platform.fail_puts = {platform.puts + 1}
-    assert push(platform, other, "--no-delete") == 1
+    write(other, {"theirs.txt": "theirs"})
+    assert push(platform, other, "--no-delete") == 0
     assert pull(platform, other, "--only", "text,metadata") == 0
-    assert push(platform, other) == 0 and "f0.txt" in platform.documents
+    assert push(platform, other) == 0 and "mine.txt" in platform.documents
 
 
 def test_a_file_rewritten_with_the_same_bytes_is_not_a_local_change(platform, mirror, capsys):
