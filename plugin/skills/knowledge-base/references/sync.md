@@ -44,6 +44,7 @@ TOO_SLOW = "too slow to upload within the server's 65-minute window"
 LATE = object()
 DEVICES = {"con", "prn", "aux", "nul", *(f"{device}{number}" for device in ("com", "lpt") for number in range(1, 10))}
 clock = time.monotonic
+WINDOWS = os.name == "nt"
 RETRIES = 5
 RETRY_WAIT = 3
 RETRY_MESSAGE = "try again shortly"
@@ -54,7 +55,7 @@ OPERATIONS = {
   findKnowledgeBase(id: $id) {
     tree(path: $path, withText: $withText, after: $after) {
       hash fileCount endCursor hasMore
-      entries { name directory hash sha256 byteSize }
+      entries { name directory hash sha256 byteSize fileCount }
     }
   }
 }""",
@@ -112,7 +113,10 @@ class PullPlan:
     untracked: list
     remote_count: int = 0
     unmirrored: list = field(default_factory=list)
+    unmirrored_count: int = 0
     forget: list = field(default_factory=list)
+    kept: list = field(default_factory=list)
+    only: dict = field(default_factory=dict)
 
 
 def directory_hash(files):
@@ -211,9 +215,10 @@ class Platform:
 
 
 def unsafe_name(name):
-    """Whether one name of a path could leave the mirror or name a device on some system."""
-    return (not name or name[1:2] == ":" or name.endswith((".", " ")) or any(character in name for character in "/\\\0")
-            or name.split(".")[0].casefold() in DEVICES or (os.name == "nt" and ":" in name))
+    """Whether one name of a path could leave the mirror, or is not a file name on this system."""
+    if name in ("", ".", "..") or any(character in name for character in "/\\\0"):
+        return True
+    return WINDOWS and (":" in name or name.endswith((".", " ")) or name.split(".")[0].casefold() in DEVICES)
 
 
 def remove_file(target):
@@ -252,7 +257,7 @@ class State:
 
     def __init__(self, root, knowledge_base_id, prefix):
         self.root, self.knowledge_base_id, self.prefix = root, knowledge_base_id, prefix
-        self.files, self.foreign, self.unreadable, self.missing = {}, False, False, False
+        self.files, self.foreign, self.unreadable = {}, False, False
 
     @classmethod
     def load(cls, root, knowledge_base_id, prefix):
@@ -265,7 +270,7 @@ class State:
                      if path.startswith(prefix) and not any(unsafe_name(name) for name in path[len(prefix):].split("/"))}
             state.files = {} if state.foreign else files
         except FileNotFoundError:
-            state.missing = True
+            pass
         except (ValueError, LookupError, TypeError, AttributeError):
             state.unreadable = True
         return state
@@ -399,7 +404,7 @@ def scan_local(root, prefix, state):
 def kept(path, keep):
     """Whether push must leave a remote path alone: the mirror cannot hold its name, or a local file that was not pushed stands for it."""
     parts = path.split("/")
-    return unmirrored(path) or any("/".join(parts[:count]) in keep for count in range(1, len(parts) + 1))
+    return unmirrored(path) or any(unsafe_name(part) for part in parts) or any("/".join(parts[:count]) in keep for count in range(1, len(parts) + 1))
 
 
 def beneath(paths, directory):
@@ -422,7 +427,7 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
             path = directory + entry["name"]
             file = local.get(path)
             if entry["directory"]:
-                if delete or beneath(paths, f"{path}/"):
+                if not unsafe_name(entry["name"]) and (delete or beneath(paths, f"{path}/")):
                     walk(f"{path}/")
             elif file is None:
                 if path in unpulled:
@@ -652,7 +657,7 @@ def find_conflicts(paths, root):
 def plan_pull(state, root, platform, knowledge_base_id, prefix, only):
     tracked = sorted(state.files)
     plan = PullPlan({}, [], [], [])
-    present, contents = set(), {}
+    present, contents, shown = set(), {}, {}
 
     def have(path):
         return held(state.files.get(path, {}), local_path(root, prefix, path), only)
@@ -667,25 +672,25 @@ def plan_pull(state, root, platform, knowledge_base_id, prefix, only):
             return level
         for entry in entries:
             name, path = entry["name"], directory + entry["name"]
-            if unsafe_name(name):
-                raise PlatformError(f"{path!r} is not a safe file name on every system; nothing was written")
-            if entry["directory"]:
-                walk(f"{path}/")
-            elif unmirrored(path):
+            if unsafe_name(name) or (not entry["directory"] and unmirrored(path)):
                 plan.unmirrored.append(path)
+                plan.unmirrored_count += entry["fileCount"]
+            elif entry["directory"]:
+                walk(f"{path}/")
             else:
                 present.add(path)
                 if have(path) != entry["hash"]:
-                    plan.fetch[path], contents[path] = int(entry["byteSize"]) if "originals" in only else 0, entry["sha256"]
+                    plan.fetch[path], contents[path], shown[path] = int(entry["byteSize"]) if "originals" in only else 0, entry["sha256"], entry["hash"]
         return level
 
-    plan.remote_count = walk(prefix)["fileCount"] - len(plan.unmirrored)
+    plan.remote_count = walk(prefix)["fileCount"] - plan.unmirrored_count
     plan.delete_local = [path for path in tracked if path not in present and state.files[path].get("token")]
     plan.forget = [path for path in tracked if path not in present and not state.files[path].get("token")]
     plan.conflicts = find_conflicts(present, root)
 
     def changed(path):
-        plan.conflicts.append(f"{path} has local changes that pull would overwrite; move it away, or push it first")
+        plan.conflicts.append(f"{path} has local changes that pull would overwrite; move it away, or push your change "
+                              f"(push also deletes remote documents missing locally)")
 
     inside, doubtful = os.path.realpath(root), []
     for path in list(plan.fetch) + plan.delete_local:
@@ -693,24 +698,40 @@ def plan_pull(state, root, platform, knowledge_base_id, prefix, only):
         # Also what keeps a name the checks above missed from leaving the mirror.
         if os.path.realpath(os.path.dirname(source)) != os.path.dirname(local_path(inside, prefix, path)):
             plan.conflicts.append(f"{path}: a directory on the way to it is a symlink")
+    # A local change conflicts only when the remote part changed too; otherwise that part is left alone and kept.
+    mine = {}
     for path in [] if plan.conflicts else plan.fetch:
         source, entry = local_path(root, prefix, path), state.files.setdefault(path, {})
+        mine[path] = set()
         if "originals" in only and os.path.lexists(source) and not clean_original(entry, source):
             if os.path.isfile(source) and file_sha256(source) == contents[path]:
                 status = os.stat(source)
                 entry.update(sha256=contents[path], base_sha256=contents[path], size=status.st_size, mtime_ns=status.st_mtime_ns)
+            elif os.path.isfile(source) and contents[path] == entry.get("remote_sha256"):
+                mine[path].add("originals")
             else:
                 changed(path)
         sidecar = bytes_sha256(source + SIDECAR)
         if "metadata" in only and sidecar is not None and sidecar != entry.get("sidecar_base"):
-            doubtful.append(path)
-        # The text suffix is reserved and generated, so without a state file a text file there is pull's own and is replaced.
-        generated = state.missing and os.path.isfile(source + TEXT)
-        if "text" in only and not generated and bytes_sha256(source + TEXT) not in (None, entry.get("text_sha256")):
-            changed(path + TEXT)
+            if shown[path].split(":")[0] == entry.get("metadata_token"):
+                mine[path].add("metadata")
+            else:
+                doubtful.append(path)
     for document in platform.documents_at(knowledge_base_id, doubtful):
-        if read_json(local_path(root, prefix, document["path"]) + SIDECAR) != document["metadata"]:
-            changed(document["path"] + SIDECAR)
+        path = document["path"]
+        if read_json(local_path(root, prefix, path) + SIDECAR) == document["metadata"]:
+            continue
+        rendered = hashlib.sha256(render_sidecar(document["metadata"])).hexdigest() if document["metadata"] else None
+        if rendered == state.files[path].get("sidecar_base"):
+            mine[path].add("metadata")
+        else:
+            changed(path + SIDECAR)
+    for path, parts in mine.items() if not plan.conflicts else []:
+        if parts:
+            plan.kept += [path + (SIDECAR if part == "metadata" else "") for part in sorted(parts, reverse=True)]
+            plan.only[path] = only - parts
+            if held(state.files[path], local_path(root, prefix, path), plan.only[path]) == shown[path]:
+                del plan.fetch[path]
     for path, _ in walk_local(root, prefix) if os.path.isdir(root) else []:
         if (original_of(path) or path) not in present | set(tracked) and not ignored(path):
             plan.untracked.append(path)
@@ -731,6 +752,10 @@ def download(url, target, sha256):
     write_part(target, fill)
 
 
+def render_sidecar(metadata):
+    return json.dumps(metadata, indent=2, sort_keys=True, ensure_ascii=False).encode() + b"\n"
+
+
 def render_text(pages):
     many = len(pages) > 1
     rendered = [(f"<!-- page {page['number'] or position} -->\n" if many else "") + page["markdown"] for position, page in enumerate(pages, 1)]
@@ -748,14 +773,14 @@ def fetch_one(document, source, known, only, entry):
         if not document["metadata"]:
             remove_file(source + SIDECAR)
         elif read_json(source + SIDECAR) != document["metadata"]:
-            write_file(source + SIDECAR, json.dumps(document["metadata"], indent=2, sort_keys=True, ensure_ascii=False).encode() + b"\n")
+            write_file(source + SIDECAR, render_sidecar(document["metadata"]))
         sidecar = bytes_sha256(source + SIDECAR)
         entry.update(sidecar_sha256=sidecar, sidecar_base=sidecar, metadata_token=document["syncHash"])
     if "text" in only:
         stamp = document["textStamp"] or "-"
         if not document["extractedTextUrl"]:
             remove_file(source + TEXT)
-        elif known.get("text_stamp") != stamp or not os.path.exists(source + TEXT):
+        elif known.get("text_stamp") != stamp or bytes_sha256(source + TEXT) != known.get("text_sha256"):
             with open_url(document["extractedTextUrl"], 600) as response:
                 write_file(source + TEXT, render_text(json.load(response)["pages"]).encode())
         entry.update(text_stamp=stamp, text_sha256=bytes_sha256(source + TEXT))
@@ -765,7 +790,7 @@ def fetch_one(document, source, known, only, entry):
 def remove_local(root, source, entry):
     """Removes the parts of one document that are still as the last sync left them; returns whether none had to be kept."""
     parts = {source: clean_original(entry, source), source + SIDECAR: bytes_sha256(source + SIDECAR) == entry.get("sidecar_base"),
-             source + TEXT: bytes_sha256(source + TEXT) == entry.get("text_sha256")}
+             source + TEXT: not os.path.isdir(source + TEXT)}
     kept_parts = [target for target, clean in parts.items() if os.path.lexists(target) and not clean]
     for target in kept_parts:
         print(f"kept {target}: it changed since it was synced", file=sys.stderr)
@@ -792,7 +817,7 @@ def pull(args, platform):
                             f"Remove it to compare every file again.")
     plan = plan_pull(state, root, platform, args.knowledge_base_id, prefix, only)
     if plan.unmirrored:
-        print(f"not mirrored: {len(plan.unmirrored)} documents whose names the sync tool keeps for itself, such as {plan.unmirrored[0]}", file=sys.stderr)
+        print(f"not mirrored: {plan.unmirrored_count} documents whose names this directory cannot hold, such as {plan.unmirrored[0]}", file=sys.stderr)
     for conflict in plan.conflicts:
         print(f"conflict: {conflict}", file=sys.stderr)
     if plan.conflicts:
@@ -802,6 +827,8 @@ def pull(args, platform):
         print(f"untracked {path}")
     if len(plan.untracked) > 20:
         print(f"untracked: {len(plan.untracked) - 20} more")
+    for path in plan.kept:
+        print(f"changed locally, kept {path}")
     failed, fetched, no_text, removed = {}, 0, 0, len(plan.delete_local)
     if args.dry_run:
         for line in [f"fetch {path}" for path in plan.fetch] + [f"delete {path}" for path in plan.delete_local]:
@@ -817,7 +844,7 @@ def pull(args, platform):
 
         def fetch(document):
             path, entry = document["path"], {}
-            return attempt(fetch_one, document, local_path(root, prefix, path), state.files[path], only, entry), entry
+            return attempt(fetch_one, document, local_path(root, prefix, path), state.files[path], plan.only.get(path, only), entry), entry
 
         for batch in batches(plan.fetch.items(), PULL_BATCH_FILES):
             documents = list(platform.documents_at(args.knowledge_base_id, batch, "links"))

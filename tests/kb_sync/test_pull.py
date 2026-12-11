@@ -4,7 +4,7 @@ import shutil
 
 import kb_sync
 import pytest
-from test_push import TREE_READ, push, write
+from test_push import TREE_READ, push, write, wrote
 
 PDF = bytes(range(256)) * 4
 TWO_PAGES = [{"number": 1, "markdown": "First page."}, {"number": 2, "markdown": "Second page."}]
@@ -159,18 +159,32 @@ def test_conflicts_stop_the_pull(platform, tmp_path, monkeypatch, capsys):
         assert not directory.exists() or files_in(directory) == [], paths
 
 
-def test_a_name_that_is_unsafe_on_some_system_stops_the_pull(platform, tmp_path, capsys):
-    names = ["../x.txt", "sub/../x.txt", "./x.txt", "back\\slash.txt", "C:evil.txt", "D:/x/y.txt", "aux.txt", "sub/COM1", "trail.", "trail ", "nul"]
-    for number, name in enumerate(names):
-        platform.documents.clear()
-        platform.add("fine.txt", "fine")
-        platform.add(name, "unsafe")
-        directory = tmp_path / f"case{number}"
+def test_a_name_this_system_cannot_hold_is_skipped_and_never_deleted(platform, tmp_path, monkeypatch, capsys):
+    everywhere = ["../x.txt", "sub/../x.txt", "./x.txt", "back\\slash.txt"]
+    windows = ["C:evil.txt", "Q: refunds.md", "aux.txt", "sub/COM1", "nul", "con.txt"]
+    for host in (False, True):
+        monkeypatch.setattr(kb_sync, "WINDOWS", host)
+        for number, name in enumerate(everywhere + windows):
+            platform.documents.clear()
+            platform.add("fine.txt", "fine")
+            platform.add(name, "odd name")
+            directory = tmp_path / f"case{host}{number}"
+            skipped = host or name in everywhere
 
-        assert pull(platform, directory) == 1, name
+            assert pull(platform, directory) == 0, name
 
-        assert "not a safe file name" in capsys.readouterr().err, name
-        assert not directory.exists() and files_in(tmp_path) == [], name
+            assert ("not mirrored: 1 documents" in capsys.readouterr().err) == skipped, name
+            assert files_in(directory) == sorted([".kb-sync.json", "fine.txt"] + ([] if skipped else [name])), name
+            assert all(path.startswith("case") for path in files_in(tmp_path)), name
+            assert push(platform, directory) == 0 and sorted(platform.documents) == sorted(["fine.txt", name]), name
+            capsys.readouterr()
+
+
+def test_unsafe_names(monkeypatch):
+    assert all(kb_sync.unsafe_name(name) for name in ("", ".", "..", "a/b", "a\\b", "a\0b"))
+    assert not any(kb_sync.unsafe_name(name) for name in ("con.txt", "Q: refunds.md", "trail.", "...", ".hidden"))
+    monkeypatch.setattr(kb_sync, "WINDOWS", True)
+    assert all(kb_sync.unsafe_name(name) for name in ("con.txt", "Q: refunds.md", "trail.", "trail ", "LPT1", "x:y")) and not kb_sync.unsafe_name("console.txt")
 
 
 def test_names_the_mirror_cannot_hold_are_reported_and_left_in_the_knowledge_base(platform, mirror, capsys):
@@ -276,7 +290,7 @@ def test_a_lost_state_file_still_protects_originals_and_sidecars(platform, tmp_p
 
         assert pull(platform, directory) == 1, name
 
-        assert capsys.readouterr().err.splitlines() == [f"conflict: {name} has local changes that pull would overwrite; move it away, or push it first", "stopped, nothing written"]
+        assert capsys.readouterr().err.splitlines() == [f"conflict: {name} has local changes that pull would overwrite; move it away, or push your change (push also deletes remote documents missing locally)", "stopped, nothing written"]
         assert (directory / "a.txt.extracted.md").read_text() == "stale text", name
 
 
@@ -382,7 +396,7 @@ def test_a_file_removed_after_it_was_pulled_is_deleted_by_push(platform, mirror)
     assert sorted(platform.documents) == remote[:7] + remote[8:]
 
 
-def test_pull_refuses_to_overwrite_or_remove_local_changes(platform, tmp_path, capsys):
+def test_pull_refuses_to_overwrite_a_local_change_when_the_remote_part_changed_too(platform, tmp_path, capsys):
     def untracked(directory):
         platform.add("notes.txt", "from the knowledge base")
         write(directory, {"notes.txt": "my own notes"})
@@ -390,32 +404,20 @@ def test_pull_refuses_to_overwrite_or_remove_local_changes(platform, tmp_path, c
 
     def edited_original(directory):
         write(directory, {"a.txt": "edited locally"})
+        platform.add("a.txt", "changed remotely", {"lender": "Chase", "tags": ["é", "b"]}, pages=ONE_PAGE)
         return "a.txt"
-
-    def edited_original_and_a_remote_change(directory):
-        write(directory, {"a.txt": "edited locally"})
-        platform.add("a.txt", "changed remotely", {"lender": "Chase"}, pages=ONE_PAGE)
-        return "a.txt"
-
-    def own_sidecar(directory):
-        write(directory, {"pending.bin.meta.json": {"mine": True}})
-        return "pending.bin.meta.json"
 
     def edited_sidecar(directory):
         write(directory, {"a.txt.meta.json": {"lender": "edited"}})
+        platform.add("a.txt", "alpha", {"lender": "Wells"}, pages=ONE_PAGE)
         return "a.txt.meta.json"
-
-    def edited_text(directory):
-        write(directory, {"a.txt.extracted.md": "my notes in the text file"})
-        return "a.txt.extracted.md"
 
     def directory_in_the_way(directory):
         platform.add("report", "a file")
         write(directory, {"report/mine.txt": "mine"})
         return "report"
 
-    cases = (untracked, edited_original, edited_original_and_a_remote_change, own_sidecar, edited_sidecar, edited_text, directory_in_the_way)
-    for number, arrange in enumerate(cases):
+    for number, arrange in enumerate((untracked, edited_original, edited_sidecar, directory_in_the_way)):
         platform.documents.clear()
         seed(platform)
         directory = tmp_path / f"case{number}"
@@ -428,8 +430,64 @@ def test_pull_refuses_to_overwrite_or_remove_local_changes(platform, tmp_path, c
         assert pull(platform, directory) == 1, name
 
         message = capsys.readouterr().err
-        assert f"conflict: {name} has local changes" in message and "move it away" in message, name
+        advice = "move it away, or push your change (push also deletes remote documents missing locally)"
+        assert f"conflict: {name} has local changes that pull would overwrite; {advice}" in message, name
         assert {path: (directory / path).read_bytes() for path in files_in(directory)} == before, name
+
+
+def test_a_local_change_is_kept_when_the_remote_part_did_not_change(platform, mirror, capsys):
+    seed(platform)
+    assert pull(platform, mirror) == 0
+    write(mirror, {"a.txt": "edited locally", "dir/two.pdf.meta.json": {"mine": True}})
+    platform.add("colleague.pdf", "added by someone else")
+    capsys.readouterr()
+
+    assert pull(platform, mirror) == 0
+
+    assert capsys.readouterr().out.splitlines() == [
+        "changed locally, kept a.txt", "changed locally, kept dir/two.pdf.meta.json",
+        "fetched 1, deleted 0, unchanged 3, no text yet 1, untracked 0",
+    ]
+    assert (mirror / "colleague.pdf").read_bytes() == b"added by someone else" and (mirror / "a.txt").read_text() == "edited locally"
+    before = len(platform.requests)
+    assert pull(platform, mirror) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "nothing to do" and set(platform.requests[before:]) == set(TREE_READ)
+
+    platform.add("dir/two.pdf", PDF + b"new", pages=TWO_PAGES)
+    platform.add("a.txt", "alpha", {"lender": "Wells"}, pages=ONE_PAGE)
+    assert pull(platform, mirror) == 0
+    assert (mirror / "dir/two.pdf").read_bytes() == PDF + b"new" and json.loads((mirror / "dir/two.pdf.meta.json").read_text()) == {"mine": True}
+    assert (mirror / "a.txt").read_text() == "edited locally" and json.loads((mirror / "a.txt.meta.json").read_text()) == {"lender": "Wells"}
+
+    assert push(platform, mirror) == 0
+    assert sorted(platform.documents) == ["a.txt", "colleague.pdf", "dir/two.pdf", "pending.bin"]
+    assert platform.documents["a.txt"]["bytes"] == b"edited locally" and platform.documents["dir/two.pdf"]["metadata"] == {"mine": True}
+
+
+def test_text_files_are_always_pulls_to_replace(platform, mirror, capsys):
+    seed(platform)
+    assert pull(platform, mirror) == 0
+    write(mirror, {"a.txt.extracted.md": "my notes in the text file"})
+    assert pull(platform, mirror) == 0
+    assert (mirror / "a.txt.extracted.md").read_text() == "Alpha text.\n"
+
+    state = json.loads((mirror / ".kb-sync.json").read_text())
+    write(mirror, {".kb-sync.json": {**state, "files": {path: {} for path in state["files"]}}})
+    before = len(platform.requests)
+    assert pull(platform, mirror) == 0
+    assert capsys.readouterr().err == "" and requests(platform, before, "downloads") == []
+    before = len(platform.requests)
+    assert push(platform, mirror) == 0 and wrote(platform, before) == []
+
+
+def test_removing_an_emptied_directory_stops_at_a_symlink(tmp_path):
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "mirror").mkdir()
+    (tmp_path / "mirror" / "linked").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+
+    assert kb_sync.remove_local(str(tmp_path / "mirror"), str(tmp_path / "mirror" / "linked" / "gone.txt"), {})
+
+    assert (tmp_path / "mirror" / "linked").is_symlink() and (tmp_path / "elsewhere").is_dir()
 
 
 def test_a_remote_delete_keeps_the_parts_that_changed_locally(platform, mirror, capsys):
@@ -440,10 +498,10 @@ def test_a_remote_delete_keeps_the_parts_that_changed_locally(platform, mirror, 
 
     assert pull(platform, mirror) == 0
 
-    assert files_in(mirror) == [".kb-sync.json", "a.txt.meta.json", "dir/two.pdf.extracted.md"]
+    assert files_in(mirror) == [".kb-sync.json", "a.txt.meta.json"]
     captured = capsys.readouterr()
-    assert captured.out.splitlines()[-1] == "fetched 0, deleted 1, unchanged 0, no text yet 0, untracked 0"
-    assert "kept" in captured.err and "a.txt.meta.json" in captured.err and "two.pdf.extracted.md" in captured.err
+    assert captured.out.splitlines()[-1] == "fetched 0, deleted 2, unchanged 0, no text yet 0, untracked 0"
+    assert "kept" in captured.err and "a.txt.meta.json" in captured.err and "two.pdf" not in captured.err
 
 
 def test_pull_stops_at_a_state_file_it_cannot_read_unless_the_directory_is_empty(platform, mirror, capsys):
