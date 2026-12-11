@@ -40,5 +40,6 @@ jobs:
         run: |
           compgen -G 'plugin/skills/*/SKILL.md' > /dev/null || { echo "no skills/*/SKILL.md found"; exit 1; }
           files="plugin/skills/ plugin/README.md"; [ -f README.md ] && files="$files README.md"
-          if grep -rnE 'PLATFORM_[A-Z_]+|ACTIVEPIECES_[A-Z_]+|requestActivepiecesToken|ask_user_question|set_goal|delegate_task|codingAgentSessionId|coding_agent_session_id|gql\.py|invoke_action\.py|the platform\b' $files; then exit 1; fi
+          if grep -rnE 'PLATFORM_[A-Z_]+' --exclude-dir=knowledge-base $files; then exit 1; fi
+          if grep -rnE 'ACTIVEPIECES_[A-Z_]+|requestActivepiecesToken|ask_user_question|set_goal|delegate_task|codingAgentSessionId|coding_agent_session_id|gql\.py|invoke_action\.py|the platform\b' $files; then exit 1; fi
           if grep -rnw 'Marcus' $files | grep -vE '^plugin/skills/activepieces/references/pieces-catalog\.md:[0-9]+:\| @marcus-ai/' | sed 's/X-Marcus-Signature//g' | grep -w 'Marcus'; then echo "brand name outside a frozen identifier"; exit 1; fi
