@@ -44,6 +44,7 @@ DEADLINE_SECONDS = 55 * 60
 BOTH_CHANGED = "changed here and in the knowledge base; move yours away and pull, then put it back and push to keep yours"
 TOO_SLOW = "too slow to upload within the server's 65-minute window"
 LATE = object()
+NO_BASE = object()
 DEVICES = {"con", "prn", "aux", "nul", *(f"{device}{number}" for device in ("com", "lpt") for number in range(1, 10))}
 clock = time.monotonic
 WINDOWS = os.name == "nt"
@@ -98,6 +99,7 @@ class LocalFile:
     matched: bool = False
     confirmed: bool = False
     unpulled: bool = False
+    metadata_base: Optional[str] = None
 
 
 @dataclass
@@ -110,6 +112,7 @@ class PushPlan:
     vanished: list = field(default_factory=list)
     stale: list = field(default_factory=list)
     conflicts: list = field(default_factory=list)
+    removed: list = field(default_factory=list)
 
 
 @dataclass
@@ -176,8 +179,8 @@ def trusted(url):
 
 
 def plain(error):
-    """An error's text without the query string of any link in it, where a presigned link keeps its signature."""
-    return re.sub(r"\?[^\s'\"]*", "", str(error)) or type(error).__name__
+    """An error's text without any `?name=value…` query string, where a presigned link keeps its signature."""
+    return re.sub(r"\?[^\s'\"=]*=[^\s'\"]*", "", str(error)) or type(error).__name__
 
 
 class Platform:
@@ -293,7 +296,7 @@ class State:
     def __init__(self, root, knowledge_base_id, prefix):
         self.root, self.knowledge_base_id, self.prefix = root, knowledge_base_id, prefix
         self.files, self.foreign, self.unreadable, self.exists = {}, None, False, False
-        self.orphans, self.saved, self.dirty = set(), clock(), False
+        self.orphans, self.saved, self.dirty, self.first_push = set(), clock(), False, False
 
     @classmethod
     def load(cls, root, knowledge_base_id, prefix):
@@ -305,7 +308,7 @@ class State:
             files = {path: dict(entry) for path, entry in data["files"].items()
                      if path.startswith(prefix) and not any(unsafe_name(name) for name in path[len(prefix):].split("/"))}
             state.files = {} if state.foreign else files
-            state.orphans, state.exists = set(data.get("orphans", [])), True
+            state.orphans, state.exists, state.first_push = set(data.get("orphans", [])), True, data.get("first_push") is True
         except FileNotFoundError:
             pass
         except (ValueError, LookupError, TypeError, AttributeError):
@@ -324,11 +327,14 @@ class State:
         entry.update(sha256=file.sha256, size=file.size, mtime_ns=file.mtime_ns, sidecar_sha256=file.sidecar_sha256, token=file.token)
         if file.matched:
             entry.update(base_sha256=file.sha256, remote_sha256=file.sha256)
+        if file.metadata_base:
+            entry.update(metadata_base=file.metadata_base)
         if file.confirmed:
             entry.update(sidecar_base=file.sidecar_sha256, metadata_token=file.token)
 
     def save(self):
-        data = {"knowledge_base_id": self.knowledge_base_id, "prefix": self.prefix, "files": self.files, "orphans": sorted(self.orphans)}
+        data = {"knowledge_base_id": self.knowledge_base_id, "prefix": self.prefix, "files": self.files, "orphans": sorted(self.orphans),
+                "first_push": self.first_push}
         write_file(os.path.join(self.root, STATE_FILE), json.dumps(data).encode())
         self.saved, self.dirty = clock(), False
 
@@ -503,11 +509,19 @@ def beneath(paths, directory):
     return paths[bisect_left(paths, directory):bisect_left(paths, directory[:-1] + "0")] if directory else paths
 
 
+def removed_and_changed(known, entry):
+    """Whether a document whose file was removed here has changed since both sides shared it."""
+    if known.get("token"):
+        return entry["hash"] != known["token"]
+    return known.get("base_sha256") not in (None, entry["sha256"])
+
+
 def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=frozenset(), state=None):
-    known, listed = (state.files, state.exists) if state else ({}, False)
+    # Until a first push of a directory never synced has finished, the state file lists only what that push got to.
+    known, listed = (state.files, state.exists and not state.first_push) if state else ({}, False)
     paths = sorted(local)
     plan = PushPlan([], [], 0)
-    settled, seen, doubtful = set(), set(), []
+    settled, seen, doubtful, withheld = set(), set(), [], set()
 
     def walk(directory):
         entries = platform.tree(knowledge_base_id, directory)
@@ -530,6 +544,8 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
                     pass
                 elif listed and "size" not in known.get(path, {}):
                     plan.unpulled.append(path)
+                elif delete and removed_and_changed(known.get(path, {}), entry):
+                    plan.removed.append(path)
                 elif delete:
                     plan.delete_paths.append(path)
                 continue
@@ -551,14 +567,20 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
         path, file, entry = document["path"], local[document["path"]], known.get(document["path"], {})
         base, theirs = entry.get("base_sha256"), document["contentSha256"]
         verdicts = {"same" if theirs == file.sha256 else "send" if base in (None, theirs) else "stale" if file.sha256 == base else "conflict"}
+        metadata_base = entry.get("sidecar_base") if entry.get("metadata_token") else entry.get("metadata_base", NO_BASE)
+        named = path
         if file.sidecar == document["metadata"]:
             verdicts.add("same")
-        elif entry.get("metadata_token") is None or same_metadata(entry.get("sidecar_base"), document["metadata"]):
+        elif metadata_base is NO_BASE or same_metadata(metadata_base, document["metadata"]):
             verdicts.add("send")
+        elif file.sidecar_sha256 == entry.get("sidecar_base"):
+            verdicts.add("stale")
         else:
-            verdicts.add("stale" if file.sidecar_sha256 == entry.get("sidecar_base") else "conflict")
+            verdicts.add("conflict")
+            named = path + SIDECAR
         if "conflict" in verdicts:
-            plan.conflicts.append(path)
+            plan.conflicts.append(named)
+            withheld.add(path)
         elif "stale" in verdicts:
             plan.stale.append(path)
         elif verdicts == {"same"}:
@@ -576,7 +598,7 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
         elif entry.get("base_sha256") is not None:
             unchanged = file.sha256 == entry["base_sha256"] and file.sidecar_sha256 in (None, entry.get("sidecar_base"))
             (plan.stale if unchanged else plan.conflicts).append(path)
-    held_back = settled | set(plan.vanished) | set(plan.stale) | set(plan.conflicts)
+    held_back = settled | withheld | set(plan.vanished) | set(plan.stale) | set(plan.conflicts)
     plan.stale.sort()
     plan.conflicts.sort()
     plan.send = [path for path in paths if path not in held_back]
@@ -659,6 +681,7 @@ def send_batch(platform, knowledge_base_id, batch, local, jobs):
         file = local[document["path"]]
         if document["contentSha256"] == file.sha256 and file.sidecar in (None, document["metadata"]):
             file.token, file.matched, file.confirmed = document["syncHash"], True, file.sidecar is not None
+            file.metadata_base = value_sha256(document["metadata"] or {})
     uploaded = [path for path in sent if path in slots]
     updated = [path for path in sent if path not in slots and local[path].sidecar is not None]
     return uploaded, updated, failures, late
@@ -691,6 +714,7 @@ def push(args, platform):
     above = None if state.exists else mirror_above(args.dir, args.knowledge_base_id)
     if above:
         raise PlatformError(f"{args.dir} is inside {above}, which mirrors this knowledge base; push that directory, or pull into this one first")
+    state.first_push = state.first_push or not state.exists
     local, skipped, keep, passed = scan_local(args.dir, prefix, state)
     if passed:
         print(f"ignored: {passed}", file=sys.stderr)
@@ -703,6 +727,8 @@ def push(args, platform):
         print(f"skipped {path}: {skipped[-1][1]}", file=sys.stderr)
     for path in plan.conflicts:
         print(f"conflict: {path} {BOTH_CHANGED}", file=sys.stderr)
+    for path in plan.removed:
+        print(f"conflict: {path} removed here, changed in the knowledge base; pull to get it back, or delete it there", file=sys.stderr)
     for path in plan.stale[:20]:
         print(f"changed remotely, not pulled {path}", file=sys.stderr)
     if plan.stale:
@@ -746,15 +772,16 @@ def push(args, platform):
                         state.orphans.add(path + SIDECAR)
             for path, file in local.items():
                 state.remember(path, file)
+            state.first_push = state.first_push and bool(failed or args.no_delete)
         finally:
             state.save()
     held_back = len(plan.stale) + len(plan.conflicts)
     counts["unchanged"] = len(local) - counts["uploaded"] - counts["metadata sent"] - len(failed) - held_back
     counts["skipped"] = len(skipped)
-    counts.update({name: count for name, count in (("changed remotely", len(plan.stale)), ("conflicts", len(plan.conflicts)), ("failed", len(failed))) if count})
+    counts.update({name: count for name, count in (("changed remotely", len(plan.stale)), ("conflicts", len(plan.conflicts) + len(plan.removed)), ("failed", len(failed))) if count})
     summary = ", ".join(f"{name} {count}" for name, count in counts.items())
     print(f"dry run: {summary}" if args.dry_run else summary)
-    return 1 if failed or skipped or plan.conflicts else 0
+    return 1 if failed or skipped or plan.conflicts or plan.removed else 0
 
 
 def local_path(root, prefix, path):
@@ -786,6 +813,9 @@ def clean_original(entry, source):
     except OSError:
         return False
     unchanged = (entry.get("size"), entry.get("mtime_ns")) == (status.st_size, status.st_mtime_ns)
+    # A rewrite with the same bytes moves only the time.
+    if not unchanged and entry.get("size") == status.st_size and stat.S_ISREG(status.st_mode) and file_sha256(source) == entry.get("sha256"):
+        entry["mtime_ns"], unchanged = status.st_mtime_ns, True
     return unchanged and entry.get("base_sha256") is not None and entry.get("sha256") == entry["base_sha256"]
 
 
@@ -1009,6 +1039,7 @@ def pull(args, platform):
     if state.unreadable and os.listdir(root) != [STATE_FILE]:
         raise PlatformError(f"{STATE_FILE} cannot be read, so pull cannot tell which files it wrote; nothing was written. "
                             f"Remove it to compare every file again.")
+    state.first_push = False
     plan = plan_pull(state, root, platform, args.knowledge_base_id, prefix, only)
     if plan.unmirrored:
         print(f"not mirrored: {plan.unmirrored_count} documents whose names this directory cannot hold, such as {plan.unmirrored[0]}", file=sys.stderr)

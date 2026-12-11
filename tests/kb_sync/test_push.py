@@ -249,7 +249,7 @@ def test_interrupted_push_resumes(platform, mirror, capsys):
     before = len(platform.requests)
     assert push(platform, mirror, "--allow-mass-delete") == 0
     assert [request for request in platform.requests[before:] if request[0] == "put"] == [("put", name) for name in missing]
-    assert sorted(platform.documents) == sorted([*files, "old.txt"]) and "not pulled, left alone: 1 documents" in capsys.readouterr().err
+    assert sorted(platform.documents) == sorted(files) and "not pulled" not in capsys.readouterr().err
     assert platform.documents["f0.txt"]["metadata"] == {"k": "v"}
 
     before = len(platform.requests)

@@ -1,4 +1,5 @@
 import json
+import os
 
 import kb_sync
 from test_pull import ONE_PAGE, PDF, TWO_PAGES, files_in, pull, seed
@@ -52,7 +53,7 @@ def test_push_names_a_conflict_when_both_sides_changed(platform, mirror, capsys)
 
         captured = capsys.readouterr()
         advice = "changed here and in the knowledge base; move yours away and pull, then put it back and push to keep yours"
-        assert captured.err.splitlines() == [f"conflict: {path} {advice}" for path in ("a.txt", "dir/two.pdf", "pending.bin")]
+        assert captured.err.splitlines() == [f"conflict: {path} {advice}" for path in ("a.txt", "dir/two.pdf.meta.json", "pending.bin")]
         assert captured.out.splitlines()[-1].endswith("uploaded 0, metadata sent 0, deleted 0, unchanged 0, skipped 0, conflicts 3")
         assert snapshot(platform) == remote and wrote(platform, before) == []
 
@@ -102,3 +103,82 @@ def test_a_path_that_turns_from_file_to_directory_or_back_is_followed(platform, 
     assert "conflict: a.txt is a directory here and a file in the knowledge base; move it away" in message
     assert "conflict: report is a file here and a directory in the knowledge base; move it away" in message
     assert files_in(mirror) == before
+
+
+def test_a_file_removed_here_and_changed_remotely_is_not_deleted(platform, mirror, capsys):
+    seed(platform)
+    assert pull(platform, mirror) == 0
+    for name in ("a.txt", "dir/two.pdf", "pending.bin"):
+        (mirror / name).unlink()
+    platform.add("a.txt", "alpha", {"lender": "Wells"}, pages=ONE_PAGE)
+    platform.add("dir/two.pdf", PDF + b"new", pages=TWO_PAGES)
+    remote = snapshot(platform)
+    capsys.readouterr()
+
+    assert push(platform, mirror) == 1
+
+    captured = capsys.readouterr()
+    advice = "removed here, changed in the knowledge base; pull to get it back, or delete it there"
+    assert captured.err.splitlines() == [f"conflict: a.txt {advice}", f"conflict: dir/two.pdf {advice}"]
+    assert captured.out.splitlines()[-1] == "uploaded 0, metadata sent 0, deleted 1, unchanged 0, skipped 0, conflicts 2"
+    del remote["pending.bin"]
+    assert snapshot(platform) == remote
+    assert pull(platform, mirror) == 0 and (mirror / "dir/two.pdf").read_bytes() == PDF + b"new"
+    assert push(platform, mirror) == 0 and snapshot(platform) == remote
+
+
+def test_a_first_push_that_did_not_finish_still_deletes_what_was_there(platform, mirror, capsys):
+    platform.add("old.txt", "old")
+    write(mirror, {f"f{number}.txt": f"content {number}" for number in range(3)})
+    platform.fail_puts = {2}
+    assert push(platform, mirror, "--allow-mass-delete") == 1 and "old.txt" in platform.documents
+    assert push(platform, mirror, "--no-delete") == 0 and "old.txt" in platform.documents
+
+    assert push(platform, mirror) == 0
+
+    assert sorted(platform.documents) == ["f0.txt", "f1.txt", "f2.txt"]
+    platform.add("colleague.txt", "added later")
+    assert push(platform, mirror) == 0 and "colleague.txt" in platform.documents
+
+    other = mirror.parent / "other"
+    write(other, {"mine.txt": "mine"})
+    platform.fail_puts = {platform.puts + 1}
+    assert push(platform, other, "--no-delete") == 1
+    assert pull(platform, other, "--only", "text,metadata") == 0
+    assert push(platform, other) == 0 and "f0.txt" in platform.documents
+
+
+def test_a_file_rewritten_with_the_same_bytes_is_not_a_local_change(platform, mirror, capsys):
+    seed(platform)
+    assert pull(platform, mirror) == 0
+    for name in ("a.txt", "pending.bin"):
+        os.utime(mirror / name, ns=(1, 1))
+    platform.add("a.txt", "changed remotely", {"lender": "Chase", "tags": ["é", "b"]}, pages=ONE_PAGE)
+    del platform.documents["pending.bin"]
+
+    assert pull(platform, mirror) == 0
+
+    assert capsys.readouterr().err == "" and (mirror / "a.txt").read_text() == "changed remotely" and not (mirror / "pending.bin").exists()
+
+
+def test_a_sidecar_conflict_names_the_sidecar_also_when_the_sidecar_is_new(platform, mirror, capsys):
+    write(mirror, {"plain.txt": "plain", "with.txt": "with", "with.txt.meta.json": {"k": "v"}})
+    assert push(platform, mirror) == 0
+    platform.add("plain.txt", "plain", {"theirs": True})
+    platform.add("with.txt", "with", {"theirs": True})
+    write(mirror, {"plain.txt.meta.json": {"mine": True}, "with.txt.meta.json": {"k": "w"}})
+    remote = snapshot(platform)
+    capsys.readouterr()
+
+    assert push(platform, mirror) == 1
+
+    assert capsys.readouterr().err.splitlines() == [f"conflict: {name}.meta.json {kb_sync.BOTH_CHANGED}" for name in ("plain.txt", "with.txt")]
+    assert snapshot(platform) == remote
+
+    platform.add("plain.txt", "plain")
+    assert push(platform, mirror) == 1 and platform.documents["plain.txt"]["metadata"] == {"mine": True}
+
+
+def test_only_a_query_string_is_cut_from_an_error():
+    assert kb_sync.plain(OSError("No such file: 'what?.txt' in dir")) == "No such file: 'what?.txt' in dir"
+    assert kb_sync.plain("GET https://s3.example/key?X-Amz-Signature=abc&x=1 failed?") == "GET https://s3.example/key failed?"
