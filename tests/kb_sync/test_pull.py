@@ -252,19 +252,32 @@ def test_a_lost_state_file_costs_a_compare_and_no_download(platform, mirror, cap
     seed(platform)
     assert pull(platform, mirror) == 0
     (mirror / ".kb-sync.json").unlink()
+    write(mirror, {"a.txt.extracted.md": "stale text", "pending.bin.extracted.md": "left behind"})
     before = len(platform.requests)
 
-    assert pull(platform, mirror) == 1
-    assert "conflict: a.txt.extracted.md has local changes" in capsys.readouterr().err
-
-    for text in mirror.rglob("*.extracted.md"):
-        text.unlink()
     assert pull(platform, mirror) == 0
     assert requests(platform, before, "downloads") == []
-    assert (mirror / "a.txt.meta.json").exists() and (mirror / "a.txt.extracted.md").exists()
+    assert (mirror / "a.txt.extracted.md").read_text() == "Alpha text.\n" and not (mirror / "pending.bin.extracted.md").exists()
+    assert (mirror / "a.txt.meta.json").exists()
     before = len(platform.requests)
     assert pull(platform, mirror) == 0
     assert platform.requests[before:] == TREE_READ
+
+
+def test_a_lost_state_file_still_protects_originals_and_sidecars(platform, tmp_path, capsys):
+    for number, (name, content) in enumerate({"a.txt": "edited locally", "a.txt.meta.json": {"lender": "edited"}}.items()):
+        platform.documents.clear()
+        seed(platform)
+        directory = tmp_path / f"case{number}"
+        assert pull(platform, directory) == 0
+        (directory / ".kb-sync.json").unlink()
+        write(directory, {name: content, "a.txt.extracted.md": "stale text"})
+        capsys.readouterr()
+
+        assert pull(platform, directory) == 1, name
+
+        assert capsys.readouterr().err.splitlines() == [f"conflict: {name} has local changes that pull would overwrite; move it away, or push it first", "stopped, nothing written"]
+        assert (directory / "a.txt.extracted.md").read_text() == "stale text", name
 
 
 def test_pull_dry_run_writes_nothing(platform, mirror, capsys):

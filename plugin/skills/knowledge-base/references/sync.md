@@ -252,7 +252,7 @@ class State:
 
     def __init__(self, root, knowledge_base_id, prefix):
         self.root, self.knowledge_base_id, self.prefix = root, knowledge_base_id, prefix
-        self.files, self.foreign, self.unreadable = {}, False, False
+        self.files, self.foreign, self.unreadable, self.missing = {}, False, False, False
 
     @classmethod
     def load(cls, root, knowledge_base_id, prefix):
@@ -265,7 +265,7 @@ class State:
                      if path.startswith(prefix) and not any(unsafe_name(name) for name in path[len(prefix):].split("/"))}
             state.files = {} if state.foreign else files
         except FileNotFoundError:
-            pass
+            state.missing = True
         except (ValueError, LookupError, TypeError, AttributeError):
             state.unreadable = True
         return state
@@ -698,7 +698,9 @@ def plan_pull(state, root, platform, knowledge_base_id, prefix, only):
         sidecar = bytes_sha256(source + SIDECAR)
         if "metadata" in only and sidecar is not None and sidecar != entry.get("sidecar_base"):
             doubtful.append(path)
-        if "text" in only and bytes_sha256(source + TEXT) not in (None, entry.get("text_sha256")):
+        # The text suffix is reserved and generated, so without a state file a text file there is pull's own and is replaced.
+        generated = state.missing and os.path.isfile(source + TEXT)
+        if "text" in only and not generated and bytes_sha256(source + TEXT) not in (None, entry.get("text_sha256")):
             changed(path + TEXT)
     for document in platform.documents_at(knowledge_base_id, doubtful):
         if read_json(local_path(root, prefix, document["path"]) + SIDECAR) != document["metadata"]:
