@@ -1,0 +1,40 @@
+[
+  {
+    "files": [],
+    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "files": [
+      [
+        "e26c07ce3c62cff8c96db4888a3df6360be74e11896396eb688cc0d4bf3c2d67",
+        "only.txt"
+      ]
+    ],
+    "hash": "62096eae5f9302e9ccb7904305c30a7c954dae61c910224e6157853b6778a301"
+  },
+  {
+    "files": [
+      [
+        "6d22fc22e0ddbd33a0e12d84f669e4bc24a64fb794ada290c43e7143ac808bb6",
+        "B.txt"
+      ],
+      [
+        "796c0fe09f14c30f3bfa35c15c828c5a111e3a67cd21223c6b91a717f1f020ac",
+        "a.txt"
+      ],
+      [
+        "05cb06d7e88cf4b4877b2d63f18ffbc66e3692661c4a75a3317402bee7b7eb53",
+        "é.txt"
+      ],
+      [
+        "796752c69baa9d7f5c24352a8624dbc8e9a18f8b36858f260048f78e9746b3df",
+        "a/b.txt"
+      ],
+      [
+        "ff93b473ebf960b9e6034c0e476d87ed591cc1311826a6f6a069490504b79278",
+        "a.b.txt"
+      ]
+    ],
+    "hash": "44f02bfa0a3699f1d57a7264d89b1ad78aac1a127e3a55fb3f76e3c1e3c5a673"
+  }
+]

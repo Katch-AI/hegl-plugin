@@ -35,7 +35,7 @@ Tool results carry links to dashboard pages. Link whatever you mention that the 
 4. Keep a backlog of ideas, run experiments, iterate until the target is met.
 5. Finish the version for review. The user publishes it from the dashboard.
 
-`building-the-automation` covers 1 and 2, `implementing-decision-boxes` 3 to 5. `platform-api` and `activepieces` hold the details. Read the skill before acting. Two checklists to go through before finishing: `references/first-build-checklist.md` for a first version, `references/new-version-checklist.md` for any change to a published agent.
+`building-the-automation` covers 1 and 2, `implementing-decision-boxes` 3 to 5. `platform-api` and `activepieces` hold the details; `knowledge-base` covers syncing a directory of documents and tuning search. Read the skill before acting. Two checklists to go through before finishing: `references/first-build-checklist.md` for a first version, `references/new-version-checklist.md` for any change to a published agent.
 
 ## Documents
 
