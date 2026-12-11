@@ -446,3 +446,22 @@ def test_a_broken_transfer_is_reported_for_its_file_and_stops_the_deletes(platfo
 
     assert "failed a.txt: " in capsys.readouterr().err
     assert sorted(platform.documents) == ["b.txt", "gone.txt", "keep.txt"]
+
+
+def test_an_upload_too_slow_for_the_server_is_given_up_and_the_rest_are_kept(platform, mirror, monkeypatch, capsys):
+    monkeypatch.setattr(kb_sync, "clock", lambda: platform.now)
+    platform.slow_puts = {"big.bin": 56 * 60}
+    write(mirror, {"a.txt": "alpha", "z.txt": "omega"})
+    (mirror / "big.bin").write_bytes(b"x" * (8 * 1024 * 1024))
+
+    for _ in range(2):
+        assert push(platform, mirror, "--jobs", "1") == 1
+
+        assert "failed big.bin: too slow to upload within the server's 65-minute window" in capsys.readouterr().err
+        assert sorted(platform.documents) == ["a.txt", "z.txt"]
+
+
+def test_urls_the_tool_opens_are_https_or_local():
+    for url in ("file:///etc/hosts", "http://example.com/x", "ftp://example.com/x", "/etc/hosts"):
+        with pytest.raises(kb_sync.PlatformError):
+            kb_sync.open_url(url, 1)

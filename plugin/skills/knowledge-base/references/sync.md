@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from http.client import HTTPException
 from typing import Optional
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 STATE_FILE = ".kb-sync.json"
@@ -36,9 +37,12 @@ MAX_PATH_BYTES = 1024
 BATCH_FILES = 500
 BATCH_BYTES = 2 * 1024**3
 PULL_BATCH_FILES = 100
-# The server drops an upload 65 minutes after it is started, so a batch is finished well inside that.
+# The server drops an upload 65 minutes after it is started: no PUT starts after 30, and one still running at 55 is given up.
 BATCH_SECONDS = 30 * 60
+DEADLINE_SECONDS = 55 * 60
+TOO_SLOW = "too slow to upload within the server's 65-minute window"
 LATE = object()
+DEVICES = {"con", "prn", "aux", "nul", *(f"{device}{number}" for device in ("com", "lpt") for number in range(1, 10))}
 clock = time.monotonic
 RETRIES = 5
 RETRY_WAIT = 3
@@ -87,6 +91,8 @@ class LocalFile:
     token: Optional[str]
     source: str = ""
     mtime_ns: int = 0
+    matched: bool = False
+    confirmed: bool = False
 
 
 @dataclass
@@ -95,6 +101,7 @@ class PushPlan:
     delete_paths: list
     remote_count: int
     metadata_only: set = field(default_factory=set)
+    unpulled: list = field(default_factory=list)
 
 
 @dataclass
@@ -104,7 +111,8 @@ class PullPlan:
     conflicts: list
     untracked: list
     remote_count: int = 0
-    reserved: list = field(default_factory=list)
+    unmirrored: list = field(default_factory=list)
+    forget: list = field(default_factory=list)
 
 
 def directory_hash(files):
@@ -202,37 +210,77 @@ class Platform:
         return result
 
 
+def unsafe_name(name):
+    """Whether one name of a path could leave the mirror or name a device on some system."""
+    return (not name or name[1:2] == ":" or name.endswith((".", " ")) or any(character in name for character in "/\\\0")
+            or name.split(".")[0].casefold() in DEVICES or (os.name == "nt" and ":" in name))
+
+
+def remove_file(target):
+    if os.path.lexists(target):
+        os.remove(target)
+
+
+def write_part(target, fill):
+    """Writes through <target>.part so nobody reads half a file; a .part already there is replaced, never followed."""
+    part = f"{target}.part"
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    remove_file(part)
+    try:
+        with open(part, "xb") as out:
+            fill(out)
+        os.replace(part, target)
+    finally:
+        remove_file(part)
+
+
+def write_file(target, data):
+    write_part(target, lambda out: out.write(data))
+
+
+def open_url(url, timeout, **request):
+    parts = urlsplit(url)
+    if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1", "::1")):
+        raise PlatformError("the server sent a link that is not https; it was not opened")
+    headers = {"User-Agent": USER_AGENT, **request.pop("headers", {})}
+    return urlopen(Request(url, headers=headers, **request), timeout=timeout)
+
+
 class State:
-    def __init__(self, root, knowledge_base_id, prefix, files=None, foreign=False):
+    """Per path: the original on disk (sha256, size, mtime_ns), the content both sides last shared (base_sha256), the remote
+    content at token (remote_sha256), and the same for the sidecar (sidecar_base, metadata_token) and the text."""
+
+    def __init__(self, root, knowledge_base_id, prefix):
         self.root, self.knowledge_base_id, self.prefix = root, knowledge_base_id, prefix
-        self.files, self.foreign = files or {}, foreign
+        self.files, self.foreign, self.unreadable = {}, False, False
 
     @classmethod
     def load(cls, root, knowledge_base_id, prefix):
+        state = cls(root, knowledge_base_id, prefix)
         try:
             with open(os.path.join(root, STATE_FILE)) as stored:
                 data = json.load(stored)
-            own = data["knowledge_base_id"] == knowledge_base_id and data["prefix"] == prefix
-            files = {path: dict(entry) for path, entry in data["files"].items()}
+            state.foreign = (data["knowledge_base_id"], data["prefix"]) != (knowledge_base_id, prefix)
+            files = {path: dict(entry) for path, entry in data["files"].items()
+                     if path.startswith(prefix) and not any(unsafe_name(name) for name in path[len(prefix):].split("/"))}
+            state.files = {} if state.foreign else files
         except FileNotFoundError:
-            return cls(root, knowledge_base_id, prefix)
+            pass
         except (ValueError, LookupError, TypeError, AttributeError):
-            print(f"ignoring {STATE_FILE}: it cannot be read, so everything is compared again", file=sys.stderr)
-            return cls(root, knowledge_base_id, prefix)
-        return cls(root, knowledge_base_id, prefix, files if own else {}, foreign=not own)
+            state.unreadable = True
+        return state
 
     def remember(self, path, file):
         entry = self.files.setdefault(path, {})
-        # metadata_synced says the sidecar, present or absent, is the remote metadata at this token; pull relies on it.
-        if (entry.get("token"), entry.get("sidecar_sha256")) != (file.token, file.sidecar_sha256):
-            entry["metadata_synced"] = file.token is not None and file.sidecar is not None
         entry.update(sha256=file.sha256, size=file.size, mtime_ns=file.mtime_ns, sidecar_sha256=file.sidecar_sha256, token=file.token)
+        if file.matched:
+            entry.update(base_sha256=file.sha256, remote_sha256=file.sha256)
+        if file.confirmed:
+            entry.update(sidecar_base=file.sidecar_sha256, metadata_token=file.token)
 
     def save(self):
-        target = os.path.join(self.root, STATE_FILE)
-        with open(f"{target}.part", "w") as out:
-            json.dump({"knowledge_base_id": self.knowledge_base_id, "prefix": self.prefix, "files": self.files}, out)
-        os.replace(f"{target}.part", target)
+        data = {"knowledge_base_id": self.knowledge_base_id, "prefix": self.prefix, "files": self.files}
+        write_file(os.path.join(self.root, STATE_FILE), json.dumps(data).encode())
 
 
 def original_of(path):
@@ -242,6 +290,11 @@ def original_of(path):
 
 def ignored(path):
     return path.rsplit("/", 1)[-1] == STATE_FILE or path.endswith(".part")
+
+
+def unmirrored(path):
+    """Whether a remote path is one the mirror keeps for itself, so pull never writes it and push never deletes it."""
+    return ignored(path) or original_of(path) is not None
 
 
 def path_problem(path):
@@ -299,9 +352,10 @@ def scan_local(root, prefix, state):
             continue
         original = original_of(path)
         if original is not None:
-            if original not in found:
+            unpulled = original in state.files and "size" not in state.files[original]
+            if original not in found and not unpulled:
                 skipped.append((path, "it has no original file"))
-            elif not path.endswith(RESERVED):
+            elif original in found and not path.endswith(RESERVED):
                 skipped.append((path, f"its ending must be lower case, like {SIDECAR}, to be used"))
             continue
         status = os.lstat(source)
@@ -339,14 +393,14 @@ def scan_local(root, prefix, state):
 def kept(path, keep):
     """Whether push must leave a remote path alone: the mirror cannot hold its name, or a local file that was not pushed stands for it."""
     parts = path.split("/")
-    return ignored(path) or any("/".join(parts[:count]) in keep for count in range(1, len(parts) + 1))
+    return unmirrored(path) or any("/".join(parts[:count]) in keep for count in range(1, len(parts) + 1))
 
 
 def beneath(paths, directory):
     return paths[bisect_left(paths, directory):bisect_left(paths, directory[:-1] + "0")] if directory else paths
 
 
-def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=frozenset()):
+def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=frozenset(), unpulled=frozenset()):
     paths = sorted(local)
     plan = PushPlan([], [], 0)
     settled = set()
@@ -365,10 +419,12 @@ def plan_push(local, platform, knowledge_base_id, prefix, delete=True, keep=froz
                 if delete or beneath(paths, f"{path}/"):
                     walk(f"{path}/")
             elif file is None:
-                if delete and not kept(path, keep):
+                if path in unpulled:
+                    plan.unpulled.append(path)
+                elif delete and not kept(path, keep):
                     plan.delete_paths.append(path)
             elif file.token == entry["hash"] or (file.sidecar is None and file.sha256 == entry["sha256"]):
-                file.token = entry["hash"]
+                file.token, file.matched = entry["hash"], file.sha256 == entry["sha256"]
                 settled.add(path)
             elif file.sha256 == entry["sha256"]:
                 plan.metadata_only.add(path)
@@ -395,15 +451,27 @@ def attempt(transfer, *arguments):
     """Runs one file's transfer and returns why it failed, or None."""
     try:
         transfer(*arguments)
-    except (OSError, HTTPException, PlatformError, ValueError) as error:
+    except (OSError, HTTPException, PlatformError, ValueError, LookupError, TypeError) as error:
         return str(error) or type(error).__name__
     return None
 
 
-def put_file(url, file):
-    headers = {"Content-Length": str(file.size), "Content-Type": "application/octet-stream", "User-Agent": USER_AGENT}
+class Deadlined:
+    """A file whose reads stop at a deadline, which is how an upload that is still running is given up."""
+
+    def __init__(self, content, deadline):
+        self.content, self.deadline = content, deadline
+
+    def read(self, size=-1):
+        if clock() > self.deadline:
+            raise PlatformError(TOO_SLOW)
+        return self.content.read(size)
+
+
+def put_file(url, file, deadline):
+    headers = {"Content-Length": str(file.size), "Content-Type": "application/octet-stream"}
     with open(file.source, "rb") as content:
-        urlopen(Request(url, data=content, method="PUT", headers=headers), timeout=3600).close()
+        open_url(url, 3600, data=Deadlined(content, deadline), method="PUT", headers=headers).close()
 
 
 def upload_input(path, file):
@@ -417,7 +485,9 @@ def send_batch(platform, knowledge_base_id, batch, local, jobs):
     started = clock()
 
     def put(path):
-        return LATE if clock() - started > BATCH_SECONDS else attempt(put_file, slots[path]["uploadUrl"], local[path])
+        if clock() - started > BATCH_SECONDS:
+            return LATE
+        return attempt(put_file, slots[path]["uploadUrl"], local[path], started + DEADLINE_SECONDS)
 
     with ThreadPoolExecutor(jobs) as pool:
         results = dict(zip(slots, pool.map(put, slots)))
@@ -438,7 +508,7 @@ def send_batch(platform, knowledge_base_id, batch, local, jobs):
     for document in platform.documents_at(knowledge_base_id, sent):
         file = local[document["path"]]
         if document["contentSha256"] == file.sha256 and file.sidecar in (None, document["metadata"]):
-            file.token = document["syncHash"]
+            file.token, file.matched, file.confirmed = document["syncHash"], True, file.sidecar is not None
     uploaded = [path for path in sent if path in slots]
     updated = [path for path in sent if path not in slots and local[path].sidecar is not None]
     return uploaded, updated, failures, late
@@ -454,10 +524,16 @@ def push(args, platform):
         raise PlatformError(f"{args.dir} is not a directory")
     prefix = directory_prefix(args.prefix)
     state = State.load(args.dir, args.knowledge_base_id, prefix)
+    if state.unreadable:
+        print(f"ignoring {STATE_FILE}: it cannot be read, so everything is compared again", file=sys.stderr)
     local, skipped, keep = scan_local(args.dir, prefix, state)
     for path, reason in skipped:
         print(f"skipped {path}: {reason}", file=sys.stderr)
-    plan = plan_push(local, platform, args.knowledge_base_id, prefix, delete=not args.no_delete, keep=keep)
+    # A path pull listed but whose original never reached this disk is not one the user removed.
+    unpulled = {path for path, entry in state.files.items() if "size" not in entry}
+    plan = plan_push(local, platform, args.knowledge_base_id, prefix, delete=not args.no_delete, keep=keep, unpulled=unpulled)
+    if plan.unpulled:
+        print(f"not pulled, left alone: {len(plan.unpulled)} documents whose originals are not in this directory", file=sys.stderr)
     doomed = len(plan.delete_paths)
     if 2 * doomed > plan.remote_count and not args.allow_mass_delete:
         print(f"stopped, nothing written: this push would delete {doomed} of the {plan.remote_count} documents under "
@@ -505,6 +581,8 @@ def local_path(root, prefix, path):
 
 
 def bytes_sha256(source):
+    if os.path.isdir(source):
+        return "a directory"
     try:
         with open(source, "rb") as stored:
             return hashlib.sha256(stored.read()).hexdigest()
@@ -512,51 +590,63 @@ def bytes_sha256(source):
         return None
 
 
+def read_json(source):
+    try:
+        with open(source, "rb") as stored:
+            return json.load(stored)
+    except (OSError, ValueError):
+        return None
+
+
+def clean_original(entry, source):
+    """Whether the original on disk is still the copy the last sync left there, so pull may replace or remove it."""
+    try:
+        status = os.lstat(source)
+    except OSError:
+        return False
+    unchanged = (entry.get("size"), entry.get("mtime_ns")) == (status.st_size, status.st_mtime_ns)
+    return unchanged and entry.get("base_sha256") is not None and entry.get("sha256") == entry["base_sha256"]
+
+
 def held(entry, source, only):
     """The hash the tree shows for a path when nothing changed since it was synced, or None when the disk lacks a part asked for."""
     if not entry.get("token"):
         return None
-    if "originals" in only:
-        try:
-            status = os.stat(source)
-        except OSError:
-            return None
-        if (entry.get("size"), entry.get("mtime_ns")) != (status.st_size, status.st_mtime_ns):
-            return None
-    if "metadata" in only and not (entry.get("metadata_synced") and bytes_sha256(source + SIDECAR) == entry.get("sidecar_sha256")):
+    if "originals" in only and not (clean_original(entry, source) and entry["sha256"] == entry.get("remote_sha256")):
+        return None
+    if "metadata" in only and not (entry.get("metadata_token") == entry["token"] and bytes_sha256(source + SIDECAR) == entry.get("sidecar_base")):
         return None
     if "text" not in only:
         return entry["token"]
-    stamp = entry.get("text_stamp")
-    if stamp is None or (stamp != "-" and not os.path.exists(source + TEXT)):
+    if entry.get("text_stamp") is None or bytes_sha256(source + TEXT) != entry.get("text_sha256"):
         return None
-    return f"{entry['token']}:{stamp}"
+    return f"{entry['token']}:{entry['text_stamp']}"
 
 
 def case_insensitive(root):
+    root = os.path.abspath(root)
     while not os.path.isdir(root):
-        root = os.path.dirname(os.path.abspath(root))
-    with tempfile.NamedTemporaryFile(dir=root, prefix="kb") as probe:
-        return os.path.exists(os.path.join(root, os.path.basename(probe.name).swapcase()))
+        root = os.path.dirname(root)
+    other = root.swapcase()
+    return other == root or (os.path.exists(other) and os.path.samefile(root, other))
 
 
-def find_conflicts(paths, insensitive):
-    conflicts, spelled = set(), {}
-    for path in sorted(paths):
-        parts = path.split("/")
-        for count in range(1, len(parts) + 1):
-            ancestor = "/".join(parts[:count])
-            if count < len(parts) and ancestor in paths:
-                conflicts.add((ancestor, path))
-            if insensitive and spelled.setdefault(ancestor.casefold(), ancestor) != ancestor:
-                conflicts.add((spelled[ancestor.casefold()], ancestor))
-    return sorted(conflicts)
+def find_conflicts(paths, root):
+    directories = {"/".join(path.split("/")[:count]) for path in paths for count in range(1, path.count("/") + 1)}
+    conflicts = {(path, f"{name}/") for path in paths for name in (path, path + SIDECAR, path + TEXT, path + ".part") if name in directories}
+    spellings = {}
+    for name in sorted(directories | set(paths)):
+        spellings.setdefault(name.casefold(), []).append(name)
+    clashes = [names for names in spellings.values() if len(names) > 1]
+    if clashes and case_insensitive(root):
+        conflicts.update((names[0], other) for names in clashes for other in names[1:])
+    return [f"{first} and {second} cannot both be written to this disk" for first, second in sorted(conflicts)]
 
 
 def plan_pull(state, root, platform, knowledge_base_id, prefix, only):
     tracked = sorted(state.files)
     plan = PullPlan({}, [], [], [])
-    present = set()
+    present, contents = set(), {}
 
     def have(path):
         return held(state.files.get(path, {}), local_path(root, prefix, path), only)
@@ -571,51 +661,66 @@ def plan_pull(state, root, platform, knowledge_base_id, prefix, only):
             return level
         for entry in entries:
             name, path = entry["name"], directory + entry["name"]
-            if "/" in name or "\\" in name or name in (".", ".."):
-                raise PlatformError(f"{path!r} cannot be written as a file name; nothing was written")
+            if unsafe_name(name):
+                raise PlatformError(f"{path!r} is not a safe file name on every system; nothing was written")
             if entry["directory"]:
                 walk(f"{path}/")
-            elif ignored(path):
-                plan.reserved.append(path)
+            elif unmirrored(path):
+                plan.unmirrored.append(path)
             else:
                 present.add(path)
                 if have(path) != entry["hash"]:
-                    plan.fetch[path] = int(entry["byteSize"]) if "originals" in only else 0
+                    plan.fetch[path], contents[path] = int(entry["byteSize"]) if "originals" in only else 0, entry["sha256"]
         return level
 
-    plan.remote_count = walk(prefix)["fileCount"] - len(plan.reserved)
-    plan.conflicts = find_conflicts(present, case_insensitive(root))
+    plan.remote_count = walk(prefix)["fileCount"] - len(plan.unmirrored)
     plan.delete_local = [path for path in tracked if path not in present and state.files[path].get("token")]
+    plan.forget = [path for path in tracked if path not in present and not state.files[path].get("token")]
+    plan.conflicts = find_conflicts(present, root)
+
+    def changed(path):
+        plan.conflicts.append(f"{path} has local changes that pull would overwrite; move it away, or push it first")
+
+    inside, doubtful = os.path.realpath(root), []
+    for path in list(plan.fetch) + plan.delete_local:
+        source = local_path(root, prefix, path)
+        # Also what keeps a name the checks above missed from leaving the mirror.
+        if os.path.realpath(os.path.dirname(source)) != os.path.dirname(local_path(inside, prefix, path)):
+            plan.conflicts.append(f"{path}: a directory on the way to it is a symlink")
+    for path in [] if plan.conflicts else plan.fetch:
+        source, entry = local_path(root, prefix, path), state.files.setdefault(path, {})
+        if "originals" in only and os.path.lexists(source) and not clean_original(entry, source):
+            if os.path.isfile(source) and file_sha256(source) == contents[path]:
+                status = os.stat(source)
+                entry.update(sha256=contents[path], base_sha256=contents[path], size=status.st_size, mtime_ns=status.st_mtime_ns)
+            else:
+                changed(path)
+        sidecar = bytes_sha256(source + SIDECAR)
+        if "metadata" in only and sidecar is not None and sidecar != entry.get("sidecar_base"):
+            doubtful.append(path)
+        if "text" in only and bytes_sha256(source + TEXT) not in (None, entry.get("text_sha256")):
+            changed(path + TEXT)
+    for document in platform.documents_at(knowledge_base_id, doubtful):
+        if read_json(local_path(root, prefix, document["path"]) + SIDECAR) != document["metadata"]:
+            changed(document["path"] + SIDECAR)
     for path, _ in walk_local(root, prefix) if os.path.isdir(root) else []:
-        if (original_of(path) or path) not in present | state.files.keys() and not ignored(path):
+        if (original_of(path) or path) not in present | set(tracked) and not ignored(path):
             plan.untracked.append(path)
     plan.untracked.sort()
     return plan
 
 
-def write_file(target, data):
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    with open(f"{target}.part", "wb") as out:
-        out.write(data)
-    os.replace(f"{target}.part", target)
-
-
-def remove_file(target):
-    if os.path.lexists(target):
-        os.remove(target)
-
-
 def download(url, target, sha256):
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    digest = hashlib.sha256()
-    with urlopen(Request(url, headers={"User-Agent": USER_AGENT}), timeout=3600) as response, open(f"{target}.part", "wb") as out:
-        while block := response.read(1024 * 1024):
-            digest.update(block)
-            out.write(block)
-    if digest.hexdigest() != sha256:
-        os.remove(f"{target}.part")
-        raise PlatformError("the downloaded bytes do not match the document's SHA-256")
-    os.replace(f"{target}.part", target)
+    def fill(out):
+        digest = hashlib.sha256()
+        with open_url(url, 3600) as response:
+            while block := response.read(1024 * 1024):
+                digest.update(block)
+                out.write(block)
+        if digest.hexdigest() != sha256:
+            raise PlatformError("the downloaded bytes do not match the document's SHA-256")
+
+    write_part(target, fill)
 
 
 def render_text(pages):
@@ -625,47 +730,45 @@ def render_text(pages):
 
 
 def fetch_one(document, source, known, only, entry):
-    entry.update(known)
+    entry.update(known, remote_sha256=document["contentSha256"])
     if "originals" in only:
-        current = os.path.isfile(source) and content_sha256(source, os.stat(source), known) == document["contentSha256"]
-        if not current:
+        if not (clean_original(known, source) and known["sha256"] == document["contentSha256"]):
             download(document["downloadUrl"], source, document["contentSha256"])
         status = os.stat(source)
-        entry.update(sha256=document["contentSha256"], size=status.st_size, mtime_ns=status.st_mtime_ns)
+        entry.update(sha256=document["contentSha256"], base_sha256=document["contentSha256"], size=status.st_size, mtime_ns=status.st_mtime_ns)
     if "metadata" in only:
-        sidecar = json.dumps(document["metadata"], indent=2, sort_keys=True, ensure_ascii=False).encode() + b"\n"
         if not document["metadata"]:
             remove_file(source + SIDECAR)
-        elif bytes_sha256(source + SIDECAR) != hashlib.sha256(sidecar).hexdigest():
-            write_file(source + SIDECAR, sidecar)
-        entry["sidecar_sha256"] = bytes_sha256(source + SIDECAR)
-    entry["metadata_synced"] = "metadata" in only or bool(known.get("metadata_synced") and known.get("token") == document["syncHash"])
+        elif read_json(source + SIDECAR) != document["metadata"]:
+            write_file(source + SIDECAR, json.dumps(document["metadata"], indent=2, sort_keys=True, ensure_ascii=False).encode() + b"\n")
+        sidecar = bytes_sha256(source + SIDECAR)
+        entry.update(sidecar_sha256=sidecar, sidecar_base=sidecar, metadata_token=document["syncHash"])
     if "text" in only:
         stamp = document["textStamp"] or "-"
         if not document["extractedTextUrl"]:
             remove_file(source + TEXT)
         elif known.get("text_stamp") != stamp or not os.path.exists(source + TEXT):
-            with urlopen(Request(document["extractedTextUrl"], headers={"User-Agent": USER_AGENT}), timeout=600) as response:
+            with open_url(document["extractedTextUrl"], 600) as response:
                 write_file(source + TEXT, render_text(json.load(response)["pages"]).encode())
-        entry["text_stamp"] = stamp
+        entry.update(text_stamp=stamp, text_sha256=bytes_sha256(source + TEXT))
     entry["token"] = document["syncHash"]
 
 
 def remove_local(root, source, entry):
-    try:
-        status = os.stat(source)
-        if (entry.get("size"), entry.get("mtime_ns")) == (status.st_size, status.st_mtime_ns):
-            os.remove(source)
-        else:
-            print(f"kept {source}: it changed since it was pulled", file=sys.stderr)
-    except FileNotFoundError:
-        pass
-    for suffix in RESERVED:
-        remove_file(source + suffix)
+    """Removes the parts of one document that are still as the last sync left them; returns whether none had to be kept."""
+    parts = {source: clean_original(entry, source), source + SIDECAR: bytes_sha256(source + SIDECAR) == entry.get("sidecar_base"),
+             source + TEXT: bytes_sha256(source + TEXT) == entry.get("text_sha256")}
+    kept_parts = [target for target, clean in parts.items() if os.path.lexists(target) and not clean]
+    for target in kept_parts:
+        print(f"kept {target}: it changed since it was synced", file=sys.stderr)
+    for target, clean in parts.items():
+        if clean:
+            remove_file(target)
     directory = os.path.dirname(source)
-    while directory != root and os.path.isdir(directory) and not os.listdir(directory):
+    while directory != root and os.path.isdir(directory) and not os.path.islink(directory) and not os.listdir(directory):
         os.rmdir(directory)
         directory = os.path.dirname(directory)
+    return not kept_parts
 
 
 def pull(args, platform):
@@ -676,11 +779,14 @@ def pull(args, platform):
     state = State.load(root, args.knowledge_base_id, prefix)
     if state.foreign:
         raise PlatformError(f"{root} mirrors another knowledge base or prefix; nothing was written")
+    if state.unreadable and os.listdir(root) != [STATE_FILE]:
+        raise PlatformError(f"{STATE_FILE} cannot be read, so pull cannot tell which files it wrote; nothing was written. "
+                            f"Remove it to compare every file again.")
     plan = plan_pull(state, root, platform, args.knowledge_base_id, prefix, only)
-    for path in plan.reserved:
-        print(f"not pulled {path}: the sync tool keeps that name for itself", file=sys.stderr)
-    for first, second in plan.conflicts:
-        print(f"conflict: {first} and {second} cannot both be written to this disk", file=sys.stderr)
+    if plan.unmirrored:
+        print(f"not mirrored: {len(plan.unmirrored)} documents whose names the sync tool keeps for itself, such as {plan.unmirrored[0]}", file=sys.stderr)
+    for conflict in plan.conflicts:
+        print(f"conflict: {conflict}", file=sys.stderr)
     if plan.conflicts:
         print("stopped, nothing written", file=sys.stderr)
         return 1
@@ -688,20 +794,26 @@ def pull(args, platform):
         print(f"untracked {path}")
     if len(plan.untracked) > 20:
         print(f"untracked: {len(plan.untracked) - 20} more")
-    failed, fetched, no_text, doomed = {}, 0, 0, plan.delete_local
+    failed, fetched, no_text, removed = {}, 0, 0, len(plan.delete_local)
     if args.dry_run:
         for line in [f"fetch {path}" for path in plan.fetch] + [f"delete {path}" for path in plan.delete_local]:
             print(line)
         fetched = len(plan.fetch)
     else:
         os.makedirs(root, exist_ok=True)
+        for path in plan.forget:
+            del state.files[path]
+        # Every path is listed before its first byte arrives, so push can tell "never pulled" from "removed here".
+        if plan.fetch or plan.forget:
+            state.save()
 
         def fetch(document):
             path, entry = document["path"], {}
-            return attempt(fetch_one, document, local_path(root, prefix, path), state.files.get(path, {}), only, entry), entry
+            return attempt(fetch_one, document, local_path(root, prefix, path), state.files[path], only, entry), entry
 
         for batch in batches(plan.fetch.items(), PULL_BATCH_FILES):
             documents = list(platform.documents_at(args.knowledge_base_id, batch, "links"))
+            failed.update({path: "it left the knowledge base while pulling" for path in set(batch) - {document["path"] for document in documents}})
             with ThreadPoolExecutor(args.jobs) as pool:
                 results = list(pool.map(fetch, documents))
             for document, (problem, entry) in zip(documents, results):
@@ -716,17 +828,16 @@ def pull(args, platform):
             print(f"failed {path}: {reason}", file=sys.stderr)
         # Like push, nothing is deleted after a failure: a re-run fetches what is missing first.
         doomed = [] if failed else plan.delete_local
-        for path in doomed:
-            remove_local(root, local_path(root, prefix, path), state.files.pop(path))
-        if plan.fetch or doomed:
+        removed = sum(remove_local(root, local_path(root, prefix, path), state.files.pop(path)) for path in doomed)
+        if doomed:
             state.save()
-    counts = {"fetched": fetched, "deleted": len(doomed), "unchanged": plan.remote_count - len(plan.fetch),
+    counts = {"fetched": fetched, "deleted": removed, "unchanged": plan.remote_count - len(plan.fetch),
               "no text yet": no_text, "untracked": len(plan.untracked)}
     summary = ", ".join(f"{name} {count}" for name, count in counts.items()) + (f", failed {len(failed)}" if failed else "")
     if not plan.fetch and not plan.delete_local:
         summary = "nothing to do"
     print(f"dry run: {summary}" if args.dry_run else summary)
-    return 1 if failed or plan.reserved else 0
+    return 1 if failed else 0
 
 
 def connect():

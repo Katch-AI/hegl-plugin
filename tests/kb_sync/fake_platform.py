@@ -209,6 +209,9 @@ class FakePlatform:
         self.refusals = {}
         self.now = 0.0
         self.put_seconds = 0
+        self.slow_puts = {}
+        self.text_objects = {}
+        self.before_documents = None
         self.stamps = 0
         self.lock = threading.RLock()
         self.server = None
@@ -238,7 +241,12 @@ class FakePlatform:
             def do_PUT(self):
                 if "Content-Length" not in self.headers:
                     return self.answer(411)
+                with fake.lock:
+                    fake.begin_put(self.path.rsplit("/", 1)[-1])
                 data = self.body()
+                if len(data) < int(self.headers["Content-Length"]):
+                    self.close_connection = True
+                    return
                 with fake.lock:
                     status = fake.put(self.path.rsplit("/", 1)[-1], data)
                 if status is None:
@@ -287,7 +295,7 @@ class FakePlatform:
             return None
         self.requests.append((kind, path))
         if kind == "texts":
-            return json.dumps({"pages": self.documents[path]["pages"]}).encode()
+            return json.dumps(self.text_objects.get(path, {"pages": self.documents[path]["pages"]})).encode()
         if self.corrupt_downloads > 0:
             self.corrupt_downloads -= 1
             return b"corrupt"
@@ -316,6 +324,9 @@ class FakePlatform:
             return 200, {"data": project(resolvers, fields, variables)}
         except GraphQLError as error:
             return 200, {"errors": [{"message": str(error)}], "data": None}
+
+    def begin_put(self, upload_id):
+        self.now += self.slow_puts.get(self.uploads.get(upload_id, {}).get("path"), 0)
 
     def put(self, upload_id, data):
         self.puts += 1
@@ -392,6 +403,9 @@ class FakePlatform:
             raise GraphQLError("paths must hold 1 to 500 paths")
         if any("\0" in path for path in paths):
             raise GraphQLError("path contains a NUL byte")
+        hook, self.before_documents = self.before_documents, None
+        if hook:
+            hook()
         return [self.document(path) for path in sorted(set(paths) & set(self.documents), key=str.encode)]
 
     def document(self, path):
