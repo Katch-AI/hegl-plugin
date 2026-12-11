@@ -41,6 +41,7 @@ BEING_INDEXED = "this document is being indexed, try again shortly"
 RESERVED_SUFFIXES = (".meta.json", ".extracted.md")
 MAX_BYTE_SIZE = 5 * 1024**3
 SHA256 = re.compile(r"\A[0-9a-f]{64}\Z")
+METADATA_KEY = re.compile(r"\A[A-Za-z0-9_][A-Za-z0-9_-]{0,63}\Z")
 
 
 class GraphQLError(Exception):
@@ -157,6 +158,8 @@ class FakePlatform:
         self.puts = 0
         self.busy_finishes = 0
         self.before_delete = None
+        self.corrupt_downloads = 0
+        self.stamps = 0
         self.lock = threading.RLock()
         self.server = None
 
@@ -192,11 +195,11 @@ class FakePlatform:
 
             def do_GET(self):
                 with fake.lock:
-                    found = [d["bytes"] for d in fake.documents.values() if d["key"] == self.path.rsplit("/", 1)[-1]]
-                self.answer(200, found[0]) if found else self.answer(404)
+                    body = fake.get(*self.path.strip("/").split("/"))
+                self.answer(404) if body is None else self.answer(200, body)
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, args=(0.01,), daemon=True).start()
         return self
 
     def stop(self):
@@ -211,12 +214,30 @@ class FakePlatform:
     def url(self):
         return f"{self.origin}/graphql"
 
-    def add(self, path, data, metadata=None):
+    def add(self, path, data, metadata=None, pages=None):
         data = data.encode() if isinstance(data, str) else data
         self.documents[path] = {
             "bytes": data, "sha256": hashlib.sha256(data).hexdigest(), "metadata": metadata or {},
-            "key": hashlib.sha256(path.encode() + data).hexdigest(), "stamp": None,
+            "key": hashlib.sha256(path.encode() + data).hexdigest(), "stamp": None, "pages": None,
         }
+        if pages:
+            self.index(path, pages)
+
+    def index(self, path, pages):
+        self.stamps += 1
+        self.documents[path].update(pages=pages, stamp=f"1.{self.stamps}")
+
+    def get(self, kind, key):
+        path = next((path for path, document in self.documents.items() if document["key"] == key), None)
+        if path is None or kind not in ("downloads", "texts"):
+            return None
+        self.requests.append((kind, path))
+        if kind == "texts":
+            return json.dumps({"pages": self.documents[path]["pages"]}).encode()
+        if self.corrupt_downloads > 0:
+            self.corrupt_downloads -= 1
+            return b"corrupt"
+        return self.documents[path]["bytes"]
 
     def calls(self, name):
         return [request for request in self.requests if request == ("graphql", name)]
@@ -317,7 +338,7 @@ class FakePlatform:
         return {
             "path": path, "contentSha256": document["sha256"], "byteSize": str(len(document["bytes"])), "metadata": document["metadata"],
             "syncHash": file_token(document), "textStamp": document["stamp"], "downloadUrl": f"{self.origin}/downloads/{document['key']}",
-            "extractedTextUrl": None,
+            "extractedTextUrl": f"{self.origin}/texts/{document['key']}" if document["stamp"] else None,
         }
 
     def start_uploads(self, knowledgeBaseId=None, files=None):
@@ -357,6 +378,9 @@ class FakePlatform:
                 errors.append(f"{name}: byte_size must be 1 to {MAX_BYTE_SIZE} bytes")
             if file.get("metadata") is not None and not isinstance(file["metadata"], dict):
                 errors.append(f"{name}: metadata must be a JSON object")
+            for key in file.get("metadata") or {}:
+                if not METADATA_KEY.match(key):
+                    errors.append(f"{name}: metadata key {label(key)} must match [A-Za-z0-9_][A-Za-z0-9_-]{{0,63}}")
         paths = [file["path"] for file in files]
         errors += [f"{label(path)} is listed more than once" for path in dict.fromkeys(paths) if paths.count(path) > 1]
         return errors

@@ -5,32 +5,9 @@ import unicodedata
 from pathlib import Path
 
 import kb_sync
-import pytest
-from fake_platform import FakePlatform
 
 TREE_READ = [("graphql", "findKnowledgeBase")]
 MUTATIONS = {"startKnowledgeUploads", "finishKnowledgeUploads", "deleteKnowledgeDocuments"}
-
-
-@pytest.fixture
-def platform(monkeypatch, tmp_path):
-    fake = FakePlatform().start()
-    home = tmp_path / "home"
-    home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("PLATFORM_GRAPHQL_URL", fake.url)
-    monkeypatch.setenv("PLATFORM_AGENT_TOKEN", fake.token)
-    for name in ("PLATFORM_KNOWLEDGE_TOKEN", "PLATFORM_SESSION_ID", "PLATFORM_PROFILE_ENV_FILE"):
-        monkeypatch.delenv(name, raising=False)
-    yield fake
-    fake.stop()
-
-
-@pytest.fixture
-def mirror(tmp_path):
-    directory = tmp_path / "mirror"
-    directory.mkdir()
-    return directory
 
 
 def write(directory, files):
@@ -73,7 +50,7 @@ def test_push_uploads_files_with_sidecar_metadata(platform, mirror, capsys):
     assert push(platform, mirror) == 0
 
     assert snapshot(platform) == {"a.txt": (b"alpha", {"lender": "Chase", "year": 2026}), "dir/b.txt": (b"beta", {})}
-    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 2, metadata updated 0, deleted 0, unchanged 0, skipped 0"
+    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 2, metadata sent 0, deleted 0, unchanged 0, skipped 0"
     assert (mirror / ".kb-sync.json").exists()
 
 
@@ -97,7 +74,7 @@ def test_second_push_is_one_request(platform, mirror, capsys):
     assert push(platform, mirror) == 0
 
     assert platform.requests[before:] == TREE_READ
-    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 0, metadata updated 0, deleted 0, unchanged 2, skipped 0"
+    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 0, metadata sent 0, deleted 0, unchanged 2, skipped 0"
 
 
 def test_changed_sidecar_sends_metadata_without_bytes(platform, mirror, capsys):
@@ -108,7 +85,7 @@ def test_changed_sidecar_sends_metadata_without_bytes(platform, mirror, capsys):
     write(mirror, {"a.txt.meta.json": {"k": "w"}})
     assert push(platform, mirror) == 0
     assert platform.documents["a.txt"]["metadata"] == {"k": "w"}
-    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 0, metadata updated 1, deleted 0, unchanged 1, skipped 0"
+    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 0, metadata sent 1, deleted 0, unchanged 1, skipped 0"
 
     write(mirror, {"a.txt.meta.json": {}})
     assert push(platform, mirror) == 0
@@ -137,7 +114,7 @@ def test_push_deletes_paths_missing_locally(platform, mirror, capsys):
     assert push(platform, mirror) == 0
 
     assert sorted(platform.documents) == ["a.txt", "dir/c.txt", "e.txt"]
-    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 0, metadata updated 0, deleted 2, unchanged 3, skipped 0"
+    assert capsys.readouterr().out.splitlines()[-1] == "uploaded 0, metadata sent 0, deleted 2, unchanged 3, skipped 0"
 
 
 def test_no_delete_keeps_them(platform, mirror):
@@ -200,7 +177,7 @@ def test_unpushable_files_are_skipped_and_reported(platform, tmp_path, capsys):
         captured = capsys.readouterr()
         assert name in captured.err, name
         kept = name == "empty.txt"
-        assert captured.out.splitlines()[-1] == f"uploaded 0, metadata updated 0, deleted {0 if kept else 1}, unchanged 1, skipped 1", name
+        assert captured.out.splitlines()[-1] == f"uploaded 0, metadata sent 0, deleted {0 if kept else 1}, unchanged 1, skipped 1", name
         assert snapshot(platform) == {"ok.txt": (b"ok", {}), **({"empty.txt": (b"remote copy", {})} if kept else {})}, name
 
 
@@ -293,7 +270,7 @@ def test_dry_run_writes_nothing(platform, mirror, capsys):
     assert not (mirror / ".kb-sync.json").exists()
     lines = capsys.readouterr().out.splitlines()
     assert lines[:-1] == ["metadata b.txt", "upload new.txt", "delete gone.txt"]
-    assert lines[-1] == "dry run: uploaded 1, metadata updated 1, deleted 1, unchanged 1, skipped 0"
+    assert lines[-1] == "dry run: uploaded 1, metadata sent 1, deleted 1, unchanged 1, skipped 0"
 
 
 def test_a_state_file_for_another_knowledge_base_is_ignored(platform, mirror):
@@ -334,3 +311,12 @@ def test_a_dead_token_is_reported_or_replaced(platform, mirror, monkeypatch, cap
 
     assert push(platform, mirror) == 0
     assert platform.rejected == 2 and sorted(platform.documents) == ["a.txt"]
+
+
+def test_a_file_the_platform_rejects_is_named(platform, mirror, capsys):
+    write(mirror, {"good.txt": "good", "bad.txt": "bad", "bad.txt.meta.json": {"not a key": "v"}})
+
+    assert push(platform, mirror) == 1
+
+    assert '"bad.txt": metadata key "not a key" must match' in capsys.readouterr().err
+    assert platform.documents == {}
