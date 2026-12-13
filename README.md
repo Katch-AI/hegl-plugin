@@ -37,7 +37,7 @@ See [.opencode/INSTALL.md](.opencode/INSTALL.md).
 ## What you get
 
 - The `hegl` MCP server: every operation the hosted coding agent can perform, as tools, acting as you.
-- Fifteen skills: `hegl` (start here), `build`, `feedback`, `fix-errors`, `building-the-automation`, `implementing-decision-boxes`, `linking-to-the-dashboard`, `platform-api`, `activepieces`, `fetching-data-via-pieces`, `calling-custom-apis`, `composing-email-html`, `rendering-templates`, `mermaid`, `asciidoc`.
+- Sixteen skills: `hegl` (start here), `build`, `feedback`, `fix-errors`, `building-the-automation`, `implementing-decision-boxes`, `linking-to-the-dashboard`, `platform-api`, `activepieces`, `fetching-data-via-pieces`, `calling-custom-apis`, `composing-email-html`, `rendering-templates`, `mermaid`, `asciidoc`, `knowledge-base`.
 
 Start with "list my Hegl organizations" and go from there.
 
