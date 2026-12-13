@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.76 — 2026-12-13
+
+- Refresh pieces-catalog.md
+
 ## 0.1.75 — 2026-12-13
 
 - Trigger auto-approve on pull_request so it runs in a public repository (#136)
