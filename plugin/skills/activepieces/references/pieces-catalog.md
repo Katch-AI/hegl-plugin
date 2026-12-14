@@ -56,7 +56,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-amazon-s3 | Amazon S3 | 0.9.2 | 8 | 1 |  |
 | @activepieces/piece-amazon-secrets-manager | AWS Secrets Manager | 0.2.3 | 6 | 0 |  |
 | @activepieces/piece-amazon-ses | Amazon SES | 0.1.9 | 7 | 0 |  |
-| @activepieces/piece-amazon-sns | Amazon SNS | 0.1.9 | 1 | 0 |  |
+| @activepieces/piece-amazon-sns | Amazon SNS | 0.2.0 | 10 | 0 |  |
 | @activepieces/piece-amazon-sqs | Amazon SQS | 0.2.7 | 17 | 1 |  |
 | @activepieces/piece-amazon-textract | AWS Textract | 0.4.7 | 5 | 0 |  |
 | @activepieces/piece-aminos | Aminos | 0.1.9 | 1 | 0 |  |
@@ -246,12 +246,12 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-eth-name-service | Ethereum Name Service (ENS) | 0.1.8 | 1 | 0 |  |
 | @activepieces/piece-everhour | Everhour | 0.2.8 | 4 | 0 |  |
 | @activepieces/piece-exa | Exa | 0.4.2 | 9 | 1 |  |
-| @activepieces/piece-extracta-ai | Extracta.ai | 0.1.9 | 3 | 2 |  |
+| @activepieces/piece-extracta-ai | Extracta.ai | 0.2.0 | 7 | 2 |  |
 | @activepieces/piece-facebook-leads | Facebook Leads | 0.5.7 | 1 | 1 |  |
 | @activepieces/piece-facebook-pages | Facebook Pages | 0.4.8 | 3 | 0 |  |
 | @activepieces/piece-famulor | Famulor AI - Voice Agent | 0.2.8 | 25 | 4 |  |
 | @activepieces/piece-fathom | Fathom | 0.4.2 | 11 | 1 |  |
-| @activepieces/piece-fathom-analytics | Fathom Analytics | 0.1.8 | 6 | 0 |  |
+| @activepieces/piece-fathom-analytics | Fathom Analytics | 0.2.0 | 16 | 2 |  |
 | @activepieces/piece-feathery | Feathery | 0.1.9 | 5 | 3 |  |
 | @activepieces/piece-feedhive | FeedHive | 0.1.9 | 8 | 2 |  |
 | @activepieces/piece-fellow | Fellow.ai | 0.2.8 | 2 | 1 |  |
@@ -617,7 +617,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sage-accounting | Sage Accounting | 0.0.2 | 30 | 8 |  |
 | @activepieces/piece-sage-intacct | Sage Intacct | 0.0.3 | 14 | 5 |  |
 | @activepieces/piece-saleor | Saleor | 0.1.7 | 3 | 0 |  |
-| @activepieces/piece-salesforce | Salesforce | 0.10.6 | 27 | 9 |  |
+| @activepieces/piece-salesforce | Salesforce | 0.11.0 | 27 | 9 |  |
 | @activepieces/piece-salesloft | Salesloft | 0.1.5 | 8 | 0 |  |
 | @activepieces/piece-salla | Salla | 0.2.4 | 31 | 14 |  |
 | @activepieces/piece-salsa | Salsa | 0.1.2 | 3 | 0 |  |
