@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.79 — 2026-12-15
+
+- Refresh pieces-catalog.md
+
 ## 0.1.78 — 2026-12-14
 
 - Bump sigstore/cosign-installer from 4.1.2 to 4.1.4 (#135)
