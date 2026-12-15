@@ -44,7 +44,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-air-ops | AirOps | 0.2.7 | 4 | 0 |  |
 | @activepieces/piece-aircall | Aircall | 0.2.7 | 8 | 5 |  |
 | @activepieces/piece-airparser | Airparser | 0.2.2 | 3 | 1 |  |
-| @activepieces/piece-airtable | Airtable | 0.10.4 | 15 | 2 |  |
+| @activepieces/piece-airtable | Airtable | 0.11.1 | 15 | 2 |  |
 | @activepieces/piece-airtop | Airtop | 0.2.7 | 12 | 0 |  |
 | @activepieces/piece-alai | Alai | 0.4.2 | 12 | 0 |  |
 | @activepieces/piece-algolia | Algolia | 0.2.3 | 4 | 0 |  |
@@ -162,7 +162,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-clicksend | ClickSend SMS | 0.3.2 | 10 | 1 |  |
 | @activepieces/piece-clickup | ClickUp | 0.10.6 | 31 | 30 |  |
 | @activepieces/piece-clockify | Clockify | 0.3.8 | 8 | 3 |  |
-| @activepieces/piece-clockodo | Clockodo | 0.2.15 | 33 | 2 |  |
+| @activepieces/piece-clockodo | Clockodo | 0.3.0 | 42 | 2 |  |
 | @activepieces/piece-close | Close | 0.3.7 | 6 | 3 |  |
 | @activepieces/piece-cloudconvert | CloudConvert | 0.3.6 | 7 | 3 |  |
 | @activepieces/piece-cloudinary | Cloudinary | 0.2.6 | 6 | 2 |  |
@@ -211,7 +211,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-deepseek | DeepSeek | 0.2.2 | 1 | 0 |  |
 | @activepieces/piece-deftform | Deftform | 0.1.9 | 8 | 1 |  |
 | @activepieces/piece-delay | Delay | 0.4.7 | 2 | 0 |  |
-| @activepieces/piece-denser-ai | Denser.ai | 0.1.9 | 1 | 0 |  |
+| @activepieces/piece-denser-ai | Denser.ai | 0.2.0 | 2 | 3 |  |
 | @activepieces/piece-descript | Descript | 0.1.8 | 7 | 1 |  |
 | @activepieces/piece-detecting-ai | DETECTING-AI.COM | 0.1.6 | 4 | 0 |  |
 | @activepieces/piece-devin | Devin AI | 0.1.8 | 3 | 0 |  |
@@ -220,7 +220,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-dimo | DIMO | 0.3.9 | 38 | 9 |  |
 | @activepieces/piece-discord | Discord | 0.9.5 | 16 | 2 |  |
 | @activepieces/piece-discourse | Discourse | 0.3.9 | 6 | 5 |  |
-| @activepieces/piece-dittofeed | Dittofeed | 0.1.8 | 3 | 0 |  |
+| @activepieces/piece-dittofeed | Dittofeed | 0.1.9 | 12 | 0 |  |
 | @activepieces/piece-docsbot | DocsBot | 0.2.8 | 6 | 0 |  |
 | @activepieces/piece-doctly | Doctly AI | 0.3.6 | 2 | 0 |  |
 | @activepieces/piece-documentpro | DocumentPro | 0.2.9 | 3 | 1 |  |
@@ -246,12 +246,12 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-eth-name-service | Ethereum Name Service (ENS) | 0.1.8 | 1 | 0 |  |
 | @activepieces/piece-everhour | Everhour | 0.2.8 | 4 | 0 |  |
 | @activepieces/piece-exa | Exa | 0.4.2 | 9 | 1 |  |
-| @activepieces/piece-extracta-ai | Extracta.ai | 0.2.0 | 7 | 2 |  |
+| @activepieces/piece-extracta-ai | Extracta.ai | 0.2.1 | 7 | 2 |  |
 | @activepieces/piece-facebook-leads | Facebook Leads | 0.5.7 | 1 | 1 |  |
 | @activepieces/piece-facebook-pages | Facebook Pages | 0.4.8 | 3 | 0 |  |
 | @activepieces/piece-famulor | Famulor AI - Voice Agent | 0.2.8 | 25 | 4 |  |
 | @activepieces/piece-fathom | Fathom | 0.4.2 | 11 | 1 |  |
-| @activepieces/piece-fathom-analytics | Fathom Analytics | 0.2.0 | 16 | 2 |  |
+| @activepieces/piece-fathom-analytics | Fathom Analytics | 0.2.1 | 16 | 2 |  |
 | @activepieces/piece-feathery | Feathery | 0.1.9 | 5 | 3 |  |
 | @activepieces/piece-feedhive | FeedHive | 0.1.9 | 8 | 2 |  |
 | @activepieces/piece-fellow | Fellow.ai | 0.2.8 | 2 | 1 |  |
@@ -617,7 +617,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sage-accounting | Sage Accounting | 0.0.2 | 30 | 8 |  |
 | @activepieces/piece-sage-intacct | Sage Intacct | 0.0.3 | 14 | 5 |  |
 | @activepieces/piece-saleor | Saleor | 0.1.7 | 3 | 0 |  |
-| @activepieces/piece-salesforce | Salesforce | 0.11.0 | 27 | 9 |  |
+| @activepieces/piece-salesforce | Salesforce | 0.11.1 | 27 | 9 |  |
 | @activepieces/piece-salesloft | Salesloft | 0.1.5 | 8 | 0 |  |
 | @activepieces/piece-salla | Salla | 0.2.4 | 31 | 14 |  |
 | @activepieces/piece-salsa | Salsa | 0.1.2 | 3 | 0 |  |
@@ -790,7 +790,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-youcanbookme | YouCanBookMe | 0.2.5 | 3 | 1 |  |
 | @activepieces/piece-youform | Youform | 0.3.1 | 1 | 1 |  |
 | @activepieces/piece-youtrack | YouTrack | 0.3.5 | 42 | 2 |  |
-| @activepieces/piece-youtube | YouTube | 0.9.9 | 9 | 1 |  |
+| @activepieces/piece-youtube | YouTube | 0.9.10 | 9 | 1 |  |
 | @activepieces/piece-zendesk | Zendesk | 0.6.2 | 18 | 10 |  |
 | @activepieces/piece-zendesk-sell | Zendesk-sell | 0.2.8 | 12 | 8 |  |
 | @activepieces/piece-zeplin | Zeplin | 0.1.5 | 6 | 2 |  |
