@@ -467,7 +467,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-microsoft-outlook | Microsoft Outlook | 0.8.1 | 12 | 3 |  |
 | @activepieces/piece-microsoft-outlook-calendar | Microsoft Outlook Calendar | 0.5.1 | 4 | 0 |  |
 | @activepieces/piece-microsoft-power-bi | Microsoft Power BI | 0.4.8 | 9 | 0 |  |
-| @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.6.2 | 16 | 8 |  |
+| @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.7.0 | 16 | 8 |  |
 | @activepieces/piece-microsoft-sql-server | Microsoft SQL Server | 0.2.4 | 7 | 1 |  |
 | @activepieces/piece-microsoft-teams | Microsoft Teams | 0.10.6 | 16 | 4 |  |
 | @activepieces/piece-microsoft-teams-bot | Microsoft Teams Bot | 0.1.5 | 1 | 0 |  |
@@ -764,7 +764,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-wealthbox | Wealthbox | 0.1.8 | 11 | 4 |  |
 | @activepieces/piece-webex | Cisco Webex Meetings | 0.1.7 | 6 | 2 |  |
 | @activepieces/piece-webflow | Webflow | 0.5.1 | 13 | 1 |  |
-| @activepieces/piece-webhook | Webhook | 0.2.1 | 2 | 1 | [piece-webhook](piece-webhook.md) |
+| @activepieces/piece-webhook | Webhook | 0.3.0 | 2 | 1 | [piece-webhook](piece-webhook.md) |
 | @activepieces/piece-webling | Webling | 0.2.1 | 1 | 2 |  |
 | @activepieces/piece-webscraping-ai | WebScraping AI | 0.3.1 | 6 | 0 |  |
 | @activepieces/piece-wedof | Wedof | 1.4.10 | 45 | 28 |  |
