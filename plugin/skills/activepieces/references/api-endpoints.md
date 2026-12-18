@@ -14,7 +14,7 @@
 | `GET /flow-runs` | `list_activepieces_flow_runs(flow_id?)` |
 | `GET /flow-runs/{id}` | `get_activepieces_flow_run(flow_run_id)` |
 | `POST /flow-runs/{id}/retry` | `retry_activepieces_flow_run(flow_run_id, strategy)` |
-| `POST /sample-data/test-step` | `sample_activepieces_step(flow_version_id, step_name)` |
+| `POST /sample-data/test-step` | `sample_activepieces_step(flow_version_id, step_name, flow_id)` only; `activepieces_post` refuses it |
 | `GET /sample-data` | `get_activepieces_sample_data(flow_id, flow_version_id, step_name, type)` |
 | `POST /webhooks/{id}` | `trigger_activepieces_webhook(flow_id, body)` (signed); through `activepieces_post` the POST is unsigned |
 
@@ -54,7 +54,7 @@ Installing a piece is `install_activepieces_piece`; creating a flow is `create_f
 
 ## Sample data — piece I/O discovery
 
-`sample_activepieces_step` runs one step of a flow version against the live service. **Asynchronous**: it returns a run in `QUEUED`, not the output. Poll `get_activepieces_flow_run` to a terminal status and read `steps.<stepName>.output` (errors at `steps.<stepName>.errorMessage`).
+`sample_activepieces_step` runs one step of a flow version against the live service. Pass the version's `flow_id`; it may be omitted only for the scratch flow's or your own agent's current draft. **Asynchronous**: it returns a run in `QUEUED`, not the output. Poll `get_activepieces_flow_run` to a terminal status and read `steps.<stepName>.output` (errors at `steps.<stepName>.errorMessage`).
 
 - **Target the scratch flow** (`scratchActivepiecesFlowId` on `get_agent`). It is pre-provisioned per org, DISABLED, with a never-firing cron placeholder; sampling works on its draft regardless of status. Name the step `inv_<uuid>` — an underscore, **not** a hyphen (the step-name regex `^[a-zA-Z_][a-zA-Z0-9_]*$` forbids `-`) — so the weekly sweep can remove stragglers. `DELETE_ACTION` after sampling and re-fetch the flow to confirm the step is gone.
 - Requires a satisfied connection for the piece. Reference it by **`externalId`** (`{{connections['<externalId>']}}`): AP resolves connections only by externalId, everywhere.
