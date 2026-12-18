@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.82 — 2026-12-18
+
+- Refresh pieces-catalog.md
+
 ## 0.1.81 — 2026-12-17
 
 - Refresh pieces-catalog.md
