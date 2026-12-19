@@ -263,7 +263,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-fireberry | Fireberry | 0.2.6 | 4 | 1 |  |
 | @activepieces/piece-firecrawl | Firecrawl | 0.7.8 | 6 | 0 |  |
 | @activepieces/piece-fireflies-ai | Fireflies.ai | 0.2.5 | 6 | 2 |  |
-| @activepieces/piece-fleet | Fleet | 0.1.0 | 12 | 3 |  |
+| @activepieces/piece-fleet | Fleet | 0.1.1 | 12 | 3 |  |
 | @activepieces/piece-flipando | Flipando AI | 0.1.8 | 5 | 0 |  |
 | @activepieces/piece-fliqr-ai | Fliqr AI | 0.2.7 | 3 | 0 |  |
 | @activepieces/piece-floqer | Floqer | 0.1.7 | 4 | 0 |  |
@@ -306,7 +306,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-goodmem | GoodMem | 0.1.4 | 6 | 0 |  |
 | @activepieces/piece-google-ads | Google Ads | 0.0.8 | 8 | 1 |  |
 | @activepieces/piece-google-bigquery | Google BigQuery | 0.1.10 | 10 | 4 |  |
-| @activepieces/piece-google-calendar | Google Calendar | 0.15.1 | 9 | 7 |  |
+| @activepieces/piece-google-calendar | Google Calendar | 0.15.2 | 9 | 7 |  |
 | @activepieces/piece-google-cloud-storage | Google Cloud Storage | 0.2.2 | 12 | 2 |  |
 | @activepieces/piece-google-contacts | Google Contacts | 0.6.6 | 4 | 1 |  |
 | @activepieces/piece-google-docs | Google Docs | 0.7.8 | 6 | 1 |  |
@@ -351,7 +351,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-housecall-pro | Housecall Pro | 0.2.7 | 46 | 0 |  |
 | @activepieces/piece-http | HTTP | 0.13.8 | 2 | 0 |  |
 | @activepieces/piece-http-oauth2 | HTTP (OAuth2) | 0.4.7 | 1 | 0 |  |
-| @activepieces/piece-hubspot | HubSpot | 0.16.0 | 45 | 24 |  |
+| @activepieces/piece-hubspot | HubSpot | 0.16.1 | 45 | 24 |  |
 | @activepieces/piece-hugging-face | Hugging Face | 0.3.6 | 8 | 0 |  |
 | @activepieces/piece-hume-ai | Hume AI | 0.2.1 | 6 | 1 |  |
 | @activepieces/piece-hunter | Hunter | 0.2.5 | 20 | 1 |  |
@@ -467,7 +467,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-microsoft-outlook | Microsoft Outlook | 0.8.1 | 12 | 3 |  |
 | @activepieces/piece-microsoft-outlook-calendar | Microsoft Outlook Calendar | 0.5.1 | 4 | 0 |  |
 | @activepieces/piece-microsoft-power-bi | Microsoft Power BI | 0.4.8 | 9 | 0 |  |
-| @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.7.0 | 16 | 8 |  |
+| @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.7.1 | 16 | 8 |  |
 | @activepieces/piece-microsoft-sql-server | Microsoft SQL Server | 0.2.4 | 7 | 1 |  |
 | @activepieces/piece-microsoft-teams | Microsoft Teams | 0.10.7 | 16 | 4 |  |
 | @activepieces/piece-microsoft-teams-bot | Microsoft Teams Bot | 0.1.5 | 1 | 0 |  |
