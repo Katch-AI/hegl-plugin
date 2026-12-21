@@ -80,7 +80,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-autocalls | Autocalls | 0.1.10 | 5 | 3 |  |
 | @activepieces/piece-avian | Avian | 0.0.10 | 1 | 0 |  |
 | @activepieces/piece-avoma | Avoma | 0.1.9 | 3 | 4 |  |
-| @activepieces/piece-azure-ad | Azure Active Directory | 0.3.11 | 17 | 3 |  |
+| @activepieces/piece-azure-ad | Azure Active Directory | 0.4.0 | 24 | 3 |  |
 | @activepieces/piece-azure-blob-storage | Azure Blob Storage | 0.1.12 | 9 | 0 |  |
 | @activepieces/piece-azure-communication-services | Azure Communication Services | 0.1.9 | 1 | 0 |  |
 | @activepieces/piece-azure-devops | Azure DevOps | 0.1.8 | 6 | 2 |  |
@@ -306,7 +306,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-goodmem | GoodMem | 0.1.4 | 6 | 0 |  |
 | @activepieces/piece-google-ads | Google Ads | 0.0.8 | 8 | 1 |  |
 | @activepieces/piece-google-bigquery | Google BigQuery | 0.1.10 | 10 | 4 |  |
-| @activepieces/piece-google-calendar | Google Calendar | 0.15.2 | 9 | 7 |  |
+| @activepieces/piece-google-calendar | Google Calendar | 0.15.3 | 9 | 7 |  |
 | @activepieces/piece-google-cloud-storage | Google Cloud Storage | 0.2.2 | 12 | 2 |  |
 | @activepieces/piece-google-contacts | Google Contacts | 0.6.6 | 4 | 1 |  |
 | @activepieces/piece-google-docs | Google Docs | 0.7.8 | 6 | 1 |  |
@@ -742,7 +742,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-vadoo-ai | Vadoo AI | 0.1.8 | 4 | 0 |  |
 | @activepieces/piece-validatedmails | ValidatedMails | 0.1.6 | 2 | 0 |  |
 | @activepieces/piece-valyu | Valyu | 0.1.5 | 7 | 0 |  |
-| @activepieces/piece-vapi | Vapi | 0.1.6 | 4 | 0 |  |
+| @activepieces/piece-vapi | Vapi | 0.2.0 | 25 | 1 |  |
 | @activepieces/piece-vbout | VBOUT | 0.2.1 | 10 | 0 |  |
 | @activepieces/piece-vercel | Vercel | 0.1.7 | 6 | 0 |  |
 | @activepieces/piece-vero | Vero | 0.1.8 | 7 | 11 |  |
@@ -750,7 +750,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-videoask | VideoAsk | 0.2.5 | 6 | 4 |  |
 | @activepieces/piece-vidlab7 | VidLab7 | 0.1.8 | 1 | 0 |  |
 | @activepieces/piece-vidnoz | Vidnoz | 0.0.9 | 2 | 1 |  |
-| @activepieces/piece-village | Village | 0.4.7 | 40 | 0 |  |
+| @activepieces/piece-village | Village | 0.5.0 | 63 | 1 |  |
 | @activepieces/piece-vimeo | Vimeo | 0.2.7 | 5 | 4 |  |
 | @activepieces/piece-visible | Visible | 0.0.14 | 4 | 0 |  |
 | @activepieces/piece-vlm-run | VLM Run | 0.2.5 | 6 | 0 |  |
