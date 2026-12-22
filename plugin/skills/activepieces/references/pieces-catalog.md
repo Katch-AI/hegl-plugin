@@ -80,7 +80,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-autocalls | Autocalls | 0.1.10 | 5 | 3 |  |
 | @activepieces/piece-avian | Avian | 0.0.10 | 1 | 0 |  |
 | @activepieces/piece-avoma | Avoma | 0.1.9 | 3 | 4 |  |
-| @activepieces/piece-azure-ad | Azure Active Directory | 0.4.0 | 24 | 3 |  |
+| @activepieces/piece-azure-ad | Azure Active Directory | 0.4.1 | 24 | 3 |  |
 | @activepieces/piece-azure-blob-storage | Azure Blob Storage | 0.1.12 | 9 | 0 |  |
 | @activepieces/piece-azure-communication-services | Azure Communication Services | 0.1.9 | 1 | 0 |  |
 | @activepieces/piece-azure-devops | Azure DevOps | 0.1.8 | 6 | 2 |  |
@@ -363,7 +363,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-imap | IMAP | 0.7.4 | 4 | 1 |  |
 | @activepieces/piece-imeetify | iMeetify | 0.0.6 | 0 | 1 |  |
 | @activepieces/piece-influencers-club | Influencers.club | 0.1.5 | 4 | 0 |  |
-| @activepieces/piece-insightly | Insightly | 0.1.9 | 5 | 3 |  |
+| @activepieces/piece-insightly | Insightly | 0.2.0 | 8 | 3 |  |
 | @activepieces/piece-insighto-ai | Insighto.ai | 0.1.9 | 4 | 3 |  |
 | @activepieces/piece-insta-charts | InstaCharts | 0.0.9 | 1 | 0 |  |
 | @activepieces/piece-instabase | Instabase | 0.2.6 | 3 | 1 |  |
@@ -442,7 +442,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-manychat | Manychat | 0.3.1 | 13 | 0 |  |
 | @activepieces/piece-mastodon | Mastodon | 0.9.6 | 14 | 4 |  |
 | @activepieces/piece-math-helper | Math Helper | 0.2.4 | 6 | 0 |  |
-| @activepieces/piece-matomo | Matomo | 0.2.8 | 2 | 0 |  |
+| @activepieces/piece-matomo | Matomo | 0.3.0 | 12 | 1 |  |
 | @activepieces/piece-matrix | Matrix | 0.6.9 | 2 | 0 |  |
 | @activepieces/piece-mattermost | Mattermost | 0.6.7 | 2 | 0 |  |
 | @activepieces/piece-mautic | Mautic | 0.7.4 | 7 | 4 |  |
@@ -550,7 +550,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-pinecone | Pinecone | 0.2.7 | 8 | 0 |  |
 | @activepieces/piece-pinterest | Pinterest | 0.3.1 | 6 | 3 |  |
 | @activepieces/piece-pipedrive | Pipedrive | 0.10.8 | 30 | 14 |  |
-| @activepieces/piece-placid | Placid | 0.2.5 | 8 | 0 |  |
+| @activepieces/piece-placid | Placid | 0.3.0 | 8 | 0 |  |
 | @activepieces/piece-plausible | Plausible Analytics | 0.2.6 | 20 | 1 |  |
 | @activepieces/piece-plunk | Plunk | 0.1.5 | 5 | 0 |  |
 | @activepieces/piece-pocketbase | Pocketbase | 0.1.2 | 7 | 0 |  |
@@ -612,7 +612,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-robolly | Robolly | 0.4.1 | 2 | 0 |  |
 | @activepieces/piece-roe-ai | Roe AI | 0.1.6 | 3 | 0 |  |
 | @activepieces/piece-rounded-studio | Call-rounded | 0.3.6 | 1 | 0 |  |
-| @activepieces/piece-rss | RSS Feed | 0.8.3 | 0 | 2 |  |
+| @activepieces/piece-rss | RSS Feed | 0.9.0 | 0 | 2 |  |
 | @activepieces/piece-runware | Runware | 0.1.11 | 4 | 0 |  |
 | @activepieces/piece-runway | Runway | 0.2.1 | 4 | 0 |  |
 | @activepieces/piece-saastic | Saastic | 0.2.6 | 3 | 0 |  |
@@ -627,7 +627,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sardis | Sardis | 0.2.5 | 6 | 0 |  |
 | @activepieces/piece-savvycal | SavvyCal | 0.2.7 | 15 | 3 |  |
 | @activepieces/piece-scenario | Scenario | 0.2.6 | 1 | 0 |  |
-| @activepieces/piece-schedule | Schedule | 0.1.28 | 0 | 6 | [piece-schedule](piece-schedule.md) |
+| @activepieces/piece-schedule | Schedule | 0.1.29 | 0 | 6 | [piece-schedule](piece-schedule.md) |
 | @activepieces/piece-scrapegrapghai | ScrapeGraphAI | 0.4.1 | 4 | 0 |  |
 | @activepieces/piece-scrapeless | Scrapeless | 0.2.8 | 6 | 0 |  |
 | @activepieces/piece-seek-table | SeekTable | 0.0.10 | 2 | 2 |  |
@@ -646,7 +646,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-service-now | ServiceNow | 0.3.7 | 17 | 3 |  |
 | @activepieces/piece-sessions-us | Sessions.us | 0.3.1 | 4 | 13 |  |
 | @activepieces/piece-seven | seven | 0.1.9 | 4 | 1 |  |
-| @activepieces/piece-sftp | FTP/SFTP | 0.6.2 | 8 | 1 |  |
+| @activepieces/piece-sftp | FTP/SFTP | 0.6.6 | 8 | 1 |  |
 | @activepieces/piece-shippo | Shippo | 0.1.9 | 3 | 2 |  |
 | @activepieces/piece-shopify | Shopify | 0.11.7 | 27 | 6 |  |
 | @activepieces/piece-short-io | Short.io | 0.3.9 | 28 | 1 |  |
@@ -685,7 +685,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-strale | Strale | 0.2.5 | 5 | 0 |  |
 | @activepieces/piece-streak | Streak | 0.2.6 | 11 | 11 |  |
 | @activepieces/piece-stripe | Stripe | 0.10.4 | 19 | 13 |  |
-| @activepieces/piece-subflows | Sub Flows | 0.9.2 | 3 | 1 |  |
+| @activepieces/piece-subflows | Sub Flows | 0.9.3 | 3 | 1 |  |
 | @activepieces/piece-supabase | Supabase | 0.4.6 | 22 | 1 |  |
 | @activepieces/piece-supadata | Supadata | 0.3.1 | 2 | 0 |  |
 | @activepieces/piece-surrealdb | SurrealDB | 0.2.1 | 2 | 1 |  |
@@ -750,7 +750,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-videoask | VideoAsk | 0.2.5 | 6 | 4 |  |
 | @activepieces/piece-vidlab7 | VidLab7 | 0.1.8 | 1 | 0 |  |
 | @activepieces/piece-vidnoz | Vidnoz | 0.0.9 | 2 | 1 |  |
-| @activepieces/piece-village | Village | 0.5.0 | 63 | 1 |  |
+| @activepieces/piece-village | Village | 0.5.1 | 63 | 1 |  |
 | @activepieces/piece-vimeo | Vimeo | 0.2.7 | 5 | 4 |  |
 | @activepieces/piece-visible | Visible | 0.0.14 | 4 | 0 |  |
 | @activepieces/piece-vlm-run | VLM Run | 0.2.5 | 6 | 0 |  |
@@ -780,7 +780,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-woodpecker | Woodpecker | 0.1.5 | 6 | 20 |  |
 | @activepieces/piece-wootric | Wootric | 0.1.7 | 1 | 0 |  |
 | @activepieces/piece-word-documents | Word Documents | 0.0.3 | 2 | 0 |  |
-| @activepieces/piece-wordpress | WordPress | 0.9.6 | 5 | 1 |  |
+| @activepieces/piece-wordpress | WordPress | 0.9.7 | 5 | 1 |  |
 | @activepieces/piece-workable | Workable | 0.3.5 | 21 | 2 |  |
 | @activepieces/piece-workday | Workday | 0.3.5 | 25 | 14 |  |
 | @activepieces/piece-wrike | Wrike | 0.2.6 | 9 | 3 |  |
