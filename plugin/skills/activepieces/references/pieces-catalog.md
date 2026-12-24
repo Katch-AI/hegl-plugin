@@ -319,7 +319,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-google-search-console | Google Search Console | 0.5.2 | 9 | 0 |  |
 | @activepieces/piece-google-sheets | Google Sheets | 0.21.9 | 27 | 4 |  |
 | @activepieces/piece-google-slides | Google Slides | 0.4.9 | 19 | 0 |  |
-| @activepieces/piece-google-tasks | Google Tasks | 0.8.7 | 2 | 1 |  |
+| @activepieces/piece-google-tasks | Google Tasks | 0.9.0 | 2 | 1 |  |
 | @activepieces/piece-google-translate | Google Translate | 0.0.8 | 4 | 0 |  |
 | @activepieces/piece-google-vertexai | Google Vertex AI | 0.2.2 | 3 | 0 |  |
 | @activepieces/piece-google-workspace | Google Workspace | 0.0.3 | 9 | 3 |  |
@@ -360,7 +360,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-iloveapi | iLoveAPI | 0.1.2 | 35 | 11 |  |
 | @activepieces/piece-image-helper | Image Helper | 0.2.1 | 7 | 0 |  |
 | @activepieces/piece-image-router | ImageRouter | 0.3.1 | 3 | 0 |  |
-| @activepieces/piece-imap | IMAP | 0.7.4 | 4 | 1 |  |
+| @activepieces/piece-imap | IMAP | 0.7.5 | 4 | 1 |  |
 | @activepieces/piece-imeetify | iMeetify | 0.0.6 | 0 | 1 |  |
 | @activepieces/piece-influencers-club | Influencers.club | 0.1.5 | 4 | 0 |  |
 | @activepieces/piece-insightly | Insightly | 0.2.1 | 8 | 3 |  |
@@ -464,7 +464,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-microsoft-excel-365 | Microsoft Excel 365 | 0.16.3 | 33 | 4 |  |
 | @activepieces/piece-microsoft-onedrive | Microsoft OneDrive | 0.7.1 | 6 | 1 |  |
 | @activepieces/piece-microsoft-onenote | Microsoft OneNote | 0.5.7 | 7 | 1 |  |
-| @activepieces/piece-microsoft-outlook | Microsoft Outlook | 0.9.0 | 12 | 3 |  |
+| @activepieces/piece-microsoft-outlook | Microsoft Outlook | 0.9.1 | 12 | 3 |  |
 | @activepieces/piece-microsoft-outlook-calendar | Microsoft Outlook Calendar | 0.5.1 | 4 | 0 |  |
 | @activepieces/piece-microsoft-power-bi | Microsoft Power BI | 0.4.8 | 9 | 0 |  |
 | @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.7.1 | 16 | 8 |  |
@@ -481,7 +481,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-mixpanel | Mixpanel | 0.2.7 | 2 | 0 |  |
 | @activepieces/piece-modelslab | ModelsLab | 0.0.6 | 1 | 0 |  |
 | @activepieces/piece-mollie | Mollie | 0.1.8 | 8 | 7 |  |
-| @activepieces/piece-monday | monday.com | 0.5.2 | 9 | 2 |  |
+| @activepieces/piece-monday | monday.com | 0.5.3 | 9 | 2 |  |
 | @activepieces/piece-mongodb | MongoDB | 0.3.1 | 7 | 0 |  |
 | @activepieces/piece-moonclerk | Moonclerk | 0.1.5 | 2 | 5 |  |
 | @activepieces/piece-mooninvoice | Moon Invoice | 0.0.10 | 7 | 0 |  |
@@ -502,7 +502,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-ninjapipe | NinjaPipe | 0.2.6 | 54 | 8 |  |
 | @activepieces/piece-ninox | Ninox | 0.2.7 | 8 | 1 |  |
 | @activepieces/piece-nocodb | NocoDB | 0.7.1 | 5 | 0 |  |
-| @activepieces/piece-notion | Notion | 0.8.9 | 15 | 4 |  |
+| @activepieces/piece-notion | Notion | 0.9.3 | 15 | 4 |  |
 | @activepieces/piece-ntfy | ntfy | 0.5.1 | 8 | 1 |  |
 | @activepieces/piece-nuelink | Nuelink | 0.2.9 | 7 | 1 |  |
 | @activepieces/piece-octopush-sms | Octopush SMS | 0.2.5 | 3 | 0 |  |
@@ -627,7 +627,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sardis | Sardis | 0.2.5 | 6 | 0 |  |
 | @activepieces/piece-savvycal | SavvyCal | 0.2.7 | 15 | 3 |  |
 | @activepieces/piece-scenario | Scenario | 0.2.6 | 1 | 0 |  |
-| @activepieces/piece-schedule | Schedule | 0.1.29 | 0 | 6 | [piece-schedule](piece-schedule.md) |
+| @activepieces/piece-schedule | Schedule | 0.1.30 | 0 | 6 | [piece-schedule](piece-schedule.md) |
 | @activepieces/piece-scrapegrapghai | ScrapeGraphAI | 0.4.1 | 4 | 0 |  |
 | @activepieces/piece-scrapeless | Scrapeless | 0.2.8 | 6 | 0 |  |
 | @activepieces/piece-seek-table | SeekTable | 0.0.10 | 2 | 2 |  |
@@ -659,7 +659,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sitespeakai | SiteSpeakAI | 0.1.8 | 3 | 1 |  |
 | @activepieces/piece-skyprep | SkyPrep | 0.0.11 | 3 | 3 |  |
 | @activepieces/piece-skyvern | Skyvern | 0.3.1 | 6 | 0 |  |
-| @activepieces/piece-slack | Slack | 0.24.7 | 29 | 15 | [piece-slack](piece-slack.md) |
+| @activepieces/piece-slack | Slack | 0.24.8 | 29 | 15 | [piece-slack](piece-slack.md) |
 | @activepieces/piece-slashed | SlashedCloud | 0.1.5 | 2 | 0 |  |
 | @activepieces/piece-slidespeak | SlideSpeak | 0.2.6 | 5 | 1 |  |
 | @activepieces/piece-slite | Slite | 0.1.5 | 9 | 0 |  |
@@ -720,7 +720,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-timelines-ai | TimelinesAI | 0.3.1 | 11 | 7 |  |
 | @activepieces/piece-tiny-talk-ai | Tiny Talk AI | 0.1.9 | 1 | 0 |  |
 | @activepieces/piece-tl-dv | tl;dv | 0.1.8 | 5 | 2 |  |
-| @activepieces/piece-todoist | Todoist | 0.6.18 | 5 | 1 |  |
+| @activepieces/piece-todoist | Todoist | 0.6.19 | 5 | 1 |  |
 | @activepieces/piece-toggl-track | Toggl Track | 0.3.1 | 33 | 7 |  |
 | @activepieces/piece-totalcms | Total CMS | 1.0.8 | 23 | 3 |  |
 | @activepieces/piece-trello | Trello | 0.10.0 | 9 | 3 |  |
@@ -799,7 +799,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-zerobounce | ZeroBounce | 0.1.10 | 1 | 0 |  |
 | @activepieces/piece-zoho-bookings | Zoho Bookings | 0.2.1 | 6 | 0 |  |
 | @activepieces/piece-zoho-books | Zoho Books | 0.3.9 | 1 | 0 |  |
-| @activepieces/piece-zoho-campaigns | Zoho Campaigns | 0.3.6 | 11 | 3 |  |
+| @activepieces/piece-zoho-campaigns | Zoho Campaigns | 0.3.7 | 11 | 3 |  |
 | @activepieces/piece-zoho-crm | Zoho CRM | 0.5.1 | 11 | 3 |  |
 | @activepieces/piece-zoho-desk | Zoho Desk | 0.4.1 | 4 | 0 |  |
 | @activepieces/piece-zoho-invoice | Zoho Invoice | 0.3.5 | 1 | 1 |  |
