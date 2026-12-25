@@ -110,7 +110,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-bloomerang | Bloomerang | 0.1.1 | 5 | 0 |  |
 | @activepieces/piece-bluesky | Bluesky | 0.3.2 | 34 | 6 |  |
 | @activepieces/piece-bocha-search | Bocha | 0.1.8 | 2 | 0 |  |
-| @activepieces/piece-bokio | Bokio | 0.1.6 | 11 | 0 |  |
+| @activepieces/piece-bokio | Bokio | 0.2.0 | 17 | 0 |  |
 | @activepieces/piece-bolna | Bolna AI | 0.2.6 | 2 | 1 |  |
 | @activepieces/piece-bonjoro | Bonjoro | 0.2.6 | 2 | 0 |  |
 | @activepieces/piece-bookedin | Bookedin | 0.2.7 | 7 | 0 |  |
@@ -191,7 +191,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-crisp | Crisp | 0.2.8 | 7 | 2 |  |
 | @activepieces/piece-crypto | Crypto | 0.1.7 | 7 | 0 |  |
 | @activepieces/piece-cryptolens | Cryptolens | 0.2.7 | 5 | 1 |  |
-| @activepieces/piece-csv | CSV | 0.6.4 | 12 | 0 |  |
+| @activepieces/piece-csv | CSV | 0.6.5 | 12 | 0 |  |
 | @activepieces/piece-cursor | Cursor | 0.1.11 | 4 | 5 |  |
 | @activepieces/piece-customer-io | Customer.io | 0.6.2 | 3 | 1 |  |
 | @activepieces/piece-customgpt | CustomGPT | 0.1.10 | 8 | 1 |  |
@@ -257,7 +257,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-feedhive | FeedHive | 0.1.9 | 8 | 2 |  |
 | @activepieces/piece-fellow | Fellow.ai | 0.2.8 | 2 | 1 |  |
 | @activepieces/piece-figma | Figma | 0.7.6 | 15 | 5 |  |
-| @activepieces/piece-file-helper | Files Helper | 0.3.6 | 7 | 0 |  |
+| @activepieces/piece-file-helper | Files Helper | 0.3.7 | 7 | 0 |  |
 | @activepieces/piece-filetopdf | FileToPDF | 0.1.4 | 4 | 0 |  |
 | @activepieces/piece-fillout-forms | Fillout Forms | 0.3.2 | 4 | 1 |  |
 | @activepieces/piece-fireberry | Fireberry | 0.2.6 | 4 | 1 |  |
@@ -267,7 +267,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-flipando | Flipando AI | 0.1.8 | 5 | 0 |  |
 | @activepieces/piece-fliqr-ai | Fliqr AI | 0.2.7 | 3 | 0 |  |
 | @activepieces/piece-floqer | Floqer | 0.1.7 | 4 | 0 |  |
-| @activepieces/piece-flow-helper | Flow Helper | 0.2.6 | 3 | 0 |  |
+| @activepieces/piece-flow-helper | Flow Helper | 0.2.7 | 3 | 0 |  |
 | @activepieces/piece-flow-parser | FlowParser | 0.1.12 | 1 | 2 |  |
 | @activepieces/piece-flowise | Flowise | 0.3.8 | 2 | 0 |  |
 | @activepieces/piece-flowlu | Flowlu | 0.3.1 | 24 | 4 |  |
@@ -302,24 +302,24 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-gitlab | GitLab | 0.4.11 | 2 | 1 |  |
 | @activepieces/piece-gladia | Gladia | 0.2.6 | 3 | 0 |  |
 | @activepieces/piece-glide | Glide | 0.1.8 | 6 | 0 |  |
-| @activepieces/piece-gmail | Gmail | 0.19.11 | 11 | 4 |  |
+| @activepieces/piece-gmail | Gmail | 0.19.12 | 11 | 4 |  |
 | @activepieces/piece-goodmem | GoodMem | 0.1.4 | 6 | 0 |  |
 | @activepieces/piece-google-ads | Google Ads | 0.0.8 | 8 | 1 |  |
 | @activepieces/piece-google-bigquery | Google BigQuery | 0.1.10 | 10 | 4 |  |
-| @activepieces/piece-google-calendar | Google Calendar | 0.15.3 | 9 | 7 |  |
+| @activepieces/piece-google-calendar | Google Calendar | 0.15.4 | 9 | 7 |  |
 | @activepieces/piece-google-cloud-storage | Google Cloud Storage | 0.2.2 | 12 | 2 |  |
 | @activepieces/piece-google-contacts | Google Contacts | 0.6.6 | 4 | 1 |  |
-| @activepieces/piece-google-docs | Google Docs | 0.7.8 | 6 | 1 |  |
+| @activepieces/piece-google-docs | Google Docs | 0.7.10 | 6 | 1 |  |
 | @activepieces/piece-google-document-ai | Google Document AI | 0.0.7 | 2 | 0 |  |
-| @activepieces/piece-google-drive | Google Drive | 0.14.8 | 17 | 3 |  |
+| @activepieces/piece-google-drive | Google Drive | 0.14.9 | 17 | 3 |  |
 | @activepieces/piece-google-forms | Google Forms | 0.9.5 | 1 | 1 |  |
 | @activepieces/piece-google-gemini | Google Gemini | 0.5.9 | 11 | 0 |  |
 | @activepieces/piece-google-my-business | Google My Business | 0.6.6 | 7 | 1 |  |
 | @activepieces/piece-google-search | Google Search | 0.0.11 | 1 | 0 |  |
 | @activepieces/piece-google-search-console | Google Search Console | 0.5.2 | 9 | 0 |  |
-| @activepieces/piece-google-sheets | Google Sheets | 0.21.9 | 27 | 4 |  |
+| @activepieces/piece-google-sheets | Google Sheets | 0.21.10 | 27 | 4 |  |
 | @activepieces/piece-google-slides | Google Slides | 0.4.9 | 19 | 0 |  |
-| @activepieces/piece-google-tasks | Google Tasks | 0.9.0 | 2 | 1 |  |
+| @activepieces/piece-google-tasks | Google Tasks | 0.9.1 | 2 | 1 |  |
 | @activepieces/piece-google-translate | Google Translate | 0.0.8 | 4 | 0 |  |
 | @activepieces/piece-google-vertexai | Google Vertex AI | 0.2.2 | 3 | 0 |  |
 | @activepieces/piece-google-workspace | Google Workspace | 0.0.3 | 9 | 3 |  |
@@ -351,7 +351,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-housecall-pro | Housecall Pro | 0.2.7 | 46 | 0 |  |
 | @activepieces/piece-http | HTTP | 0.13.8 | 2 | 0 |  |
 | @activepieces/piece-http-oauth2 | HTTP (OAuth2) | 0.4.7 | 1 | 0 |  |
-| @activepieces/piece-hubspot | HubSpot | 0.16.1 | 45 | 24 |  |
+| @activepieces/piece-hubspot | HubSpot | 0.16.2 | 45 | 24 |  |
 | @activepieces/piece-hugging-face | Hugging Face | 0.3.6 | 8 | 0 |  |
 | @activepieces/piece-hume-ai | Hume AI | 0.2.1 | 6 | 1 |  |
 | @activepieces/piece-hunter | Hunter | 0.2.5 | 20 | 1 |  |
@@ -360,7 +360,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-iloveapi | iLoveAPI | 0.1.2 | 35 | 11 |  |
 | @activepieces/piece-image-helper | Image Helper | 0.2.1 | 7 | 0 |  |
 | @activepieces/piece-image-router | ImageRouter | 0.3.1 | 3 | 0 |  |
-| @activepieces/piece-imap | IMAP | 0.7.5 | 4 | 1 |  |
+| @activepieces/piece-imap | IMAP | 0.7.6 | 4 | 1 |  |
 | @activepieces/piece-imeetify | iMeetify | 0.0.6 | 0 | 1 |  |
 | @activepieces/piece-influencers-club | Influencers.club | 0.1.5 | 4 | 0 |  |
 | @activepieces/piece-insightly | Insightly | 0.2.1 | 8 | 3 |  |
@@ -377,10 +377,10 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-jira-cloud | Jira Cloud | 0.7.4 | 17 | 9 |  |
 | @activepieces/piece-jira-data-center | Jira Data Center | 0.2.5 | 16 | 3 |  |
 | @activepieces/piece-jira-service-management | Jira Service Management | 0.0.3 | 13 | 1 |  |
-| @activepieces/piece-jogg-ai | JoggAI | 0.1.8 | 8 | 2 |  |
+| @activepieces/piece-jogg-ai | JoggAI | 0.2.0 | 8 | 2 |  |
 | @activepieces/piece-jotform | Jotform | 0.6.3 | 1 | 1 |  |
 | @activepieces/piece-jsm-operations | Jira Service Management Operations | 0.0.6 | 16 | 1 |  |
-| @activepieces/piece-json | JSON | 0.2.2 | 4 | 0 |  |
+| @activepieces/piece-json | JSON | 0.2.3 | 4 | 0 |  |
 | @activepieces/piece-jumpcloud | JumpCloud | 0.0.6 | 16 | 1 |  |
 | @activepieces/piece-jungle-grid | Jungle Grid | 0.2.6 | 10 | 0 |  |
 | @activepieces/piece-just-invoice | JustInvoice | 0.0.9 | 6 | 0 |  |
@@ -461,15 +461,15 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-microsoft-copilot | Microsoft 365 Copilot | 0.2.9 | 3 | 0 |  |
 | @activepieces/piece-microsoft-dynamics-365-business-central | Microsoft Dynamics 365 Business Central | 0.3.6 | 6 | 1 |  |
 | @activepieces/piece-microsoft-dynamics-crm | Microsoft Dynamics CRM | 0.5.5 | 26 | 5 |  |
-| @activepieces/piece-microsoft-excel-365 | Microsoft Excel 365 | 0.16.3 | 33 | 4 |  |
+| @activepieces/piece-microsoft-excel-365 | Microsoft Excel 365 | 0.16.4 | 33 | 4 |  |
 | @activepieces/piece-microsoft-onedrive | Microsoft OneDrive | 0.7.1 | 6 | 1 |  |
 | @activepieces/piece-microsoft-onenote | Microsoft OneNote | 0.5.7 | 7 | 1 |  |
-| @activepieces/piece-microsoft-outlook | Microsoft Outlook | 0.9.1 | 12 | 3 |  |
+| @activepieces/piece-microsoft-outlook | Microsoft Outlook | 0.9.2 | 12 | 3 |  |
 | @activepieces/piece-microsoft-outlook-calendar | Microsoft Outlook Calendar | 0.5.1 | 4 | 0 |  |
 | @activepieces/piece-microsoft-power-bi | Microsoft Power BI | 0.4.8 | 9 | 0 |  |
 | @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.7.1 | 16 | 8 |  |
 | @activepieces/piece-microsoft-sql-server | Microsoft SQL Server | 0.2.4 | 7 | 1 |  |
-| @activepieces/piece-microsoft-teams | Microsoft Teams | 0.10.7 | 16 | 4 |  |
+| @activepieces/piece-microsoft-teams | Microsoft Teams | 0.10.8 | 16 | 4 |  |
 | @activepieces/piece-microsoft-teams-bot | Microsoft Teams Bot | 0.1.5 | 1 | 0 |  |
 | @activepieces/piece-microsoft-todo | Microsoft To Do | 0.6.1 | 13 | 4 |  |
 | @activepieces/piece-millionverifier | MillionVerifier | 0.2.2 | 2 | 0 |  |
@@ -502,7 +502,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-ninjapipe | NinjaPipe | 0.2.6 | 54 | 8 |  |
 | @activepieces/piece-ninox | Ninox | 0.2.7 | 8 | 1 |  |
 | @activepieces/piece-nocodb | NocoDB | 0.7.1 | 5 | 0 |  |
-| @activepieces/piece-notion | Notion | 0.9.3 | 15 | 4 |  |
+| @activepieces/piece-notion | Notion | 0.10.1 | 15 | 4 |  |
 | @activepieces/piece-ntfy | ntfy | 0.5.1 | 8 | 1 |  |
 | @activepieces/piece-nuelink | Nuelink | 0.2.9 | 7 | 1 |  |
 | @activepieces/piece-octopush-sms | Octopush SMS | 0.2.5 | 3 | 0 |  |
@@ -619,7 +619,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sage-accounting | Sage Accounting | 0.0.2 | 30 | 8 |  |
 | @activepieces/piece-sage-intacct | Sage Intacct | 0.0.3 | 14 | 5 |  |
 | @activepieces/piece-saleor | Saleor | 0.1.7 | 3 | 0 |  |
-| @activepieces/piece-salesforce | Salesforce | 0.11.1 | 27 | 9 |  |
+| @activepieces/piece-salesforce | Salesforce | 0.11.2 | 27 | 9 |  |
 | @activepieces/piece-salesloft | Salesloft | 0.1.5 | 8 | 0 |  |
 | @activepieces/piece-salla | Salla | 0.2.4 | 31 | 14 |  |
 | @activepieces/piece-salsa | Salsa | 0.1.2 | 3 | 0 |  |
@@ -627,7 +627,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sardis | Sardis | 0.2.5 | 6 | 0 |  |
 | @activepieces/piece-savvycal | SavvyCal | 0.2.7 | 15 | 3 |  |
 | @activepieces/piece-scenario | Scenario | 0.2.6 | 1 | 0 |  |
-| @activepieces/piece-schedule | Schedule | 0.1.30 | 0 | 6 | [piece-schedule](piece-schedule.md) |
+| @activepieces/piece-schedule | Schedule | 0.1.31 | 0 | 6 | [piece-schedule](piece-schedule.md) |
 | @activepieces/piece-scrapegrapghai | ScrapeGraphAI | 0.4.1 | 4 | 0 |  |
 | @activepieces/piece-scrapeless | Scrapeless | 0.2.8 | 6 | 0 |  |
 | @activepieces/piece-seek-table | SeekTable | 0.0.10 | 2 | 2 |  |
@@ -681,7 +681,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-square | Square | 1.0.8 | 28 | 5 |  |
 | @activepieces/piece-stability-ai | Stability AI | 0.4.5 | 21 | 0 |  |
 | @activepieces/piece-stable-diffusion-webui | Stable Dffusion web UI | 0.1.7 | 1 | 0 |  |
-| @activepieces/piece-store | Storage | 0.7.1 | 6 | 0 | [piece-store](piece-store.md) |
+| @activepieces/piece-store | Storage | 0.7.2 | 6 | 0 | [piece-store](piece-store.md) |
 | @activepieces/piece-strale | Strale | 0.2.5 | 5 | 0 |  |
 | @activepieces/piece-streak | Streak | 0.2.6 | 11 | 11 |  |
 | @activepieces/piece-stripe | Stripe | 0.10.4 | 19 | 13 |  |
@@ -710,7 +710,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-telegram-bot | Telegram Bot | 0.9.7 | 20 | 1 |  |
 | @activepieces/piece-telnyx | Telnyx | 0.1.7 | 3 | 1 |  |
 | @activepieces/piece-tenzo | Tenzo | 0.0.10 | 0 | 3 |  |
-| @activepieces/piece-text-helper | Text Helper | 0.7.1 | 12 | 0 |  |
+| @activepieces/piece-text-helper | Text Helper | 0.7.2 | 12 | 0 |  |
 | @activepieces/piece-textcortex-ai | TextCortex AI | 0.2.6 | 9 | 0 |  |
 | @activepieces/piece-thankster | Thankster | 0.1.9 | 1 | 0 |  |
 | @activepieces/piece-ticktick | TickTick | 0.4.1 | 8 | 1 |  |
@@ -764,7 +764,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-wealthbox | Wealthbox | 0.1.8 | 11 | 4 |  |
 | @activepieces/piece-webex | Cisco Webex Meetings | 0.1.7 | 6 | 2 |  |
 | @activepieces/piece-webflow | Webflow | 0.5.1 | 13 | 1 |  |
-| @activepieces/piece-webhook | Webhook | 0.3.1 | 2 | 1 | [piece-webhook](piece-webhook.md) |
+| @activepieces/piece-webhook | Webhook | 0.3.2 | 2 | 1 | [piece-webhook](piece-webhook.md) |
 | @activepieces/piece-webling | Webling | 0.2.1 | 1 | 2 |  |
 | @activepieces/piece-webscraping-ai | WebScraping AI | 0.3.1 | 6 | 0 |  |
 | @activepieces/piece-wedof | Wedof | 1.4.11 | 45 | 28 |  |
@@ -800,7 +800,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-zoho-bookings | Zoho Bookings | 0.2.1 | 6 | 0 |  |
 | @activepieces/piece-zoho-books | Zoho Books | 0.3.9 | 1 | 0 |  |
 | @activepieces/piece-zoho-campaigns | Zoho Campaigns | 0.3.7 | 11 | 3 |  |
-| @activepieces/piece-zoho-crm | Zoho CRM | 0.5.1 | 11 | 3 |  |
+| @activepieces/piece-zoho-crm | Zoho CRM | 0.5.2 | 11 | 3 |  |
 | @activepieces/piece-zoho-desk | Zoho Desk | 0.4.1 | 4 | 0 |  |
 | @activepieces/piece-zoho-invoice | Zoho Invoice | 0.3.5 | 1 | 1 |  |
 | @activepieces/piece-zoho-mail | Zoho Mail | 0.3.1 | 8 | 1 |  |
