@@ -97,7 +97,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-beehiiv | Beehiiv | 0.6.2 | 8 | 4 |  |
 | @activepieces/piece-bettermode | Bettermode | 0.4.2 | 5 | 3 |  |
 | @activepieces/piece-bexio | Bexio | 0.3.7 | 24 | 7 |  |
-| @activepieces/piece-bigcommerce | BigCommerce | 0.2.8 | 16 | 11 |  |
+| @activepieces/piece-bigcommerce | BigCommerce | 0.3.1 | 22 | 11 |  |
 | @activepieces/piece-bigin-by-zoho | Bigin by Zoho CRM | 0.2.6 | 18 | 9 |  |
 | @activepieces/piece-bika | Bika.ai | 0.4.2 | 7 | 0 |  |
 | @activepieces/piece-billplz | Billplz | 0.0.12 | 2 | 1 |  |
@@ -560,7 +560,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-poper | Poper | 0.3.1 | 0 | 1 |  |
 | @activepieces/piece-postgres | Postgres | 0.7.5 | 7 | 1 |  |
 | @activepieces/piece-posthog | PostHog | 0.7.7 | 5 | 1 |  |
-| @activepieces/piece-postiz | Postiz | 0.1.7 | 9 | 1 |  |
+| @activepieces/piece-postiz | Postiz | 0.2.0 | 11 | 1 |  |
 | @activepieces/piece-postmark | Postmark | 0.1.6 | 5 | 0 |  |
 | @activepieces/piece-predict-leads | PredictLeads | 0.2.5 | 12 | 0 |  |
 | @activepieces/piece-predis-ai | Predis.ai | 0.0.9 | 1 | 1 |  |
