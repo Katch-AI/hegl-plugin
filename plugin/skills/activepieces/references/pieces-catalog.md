@@ -103,7 +103,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-billplz | Billplz | 0.0.12 | 2 | 1 |  |
 | @activepieces/piece-binance | Binance | 0.6.2 | 10 | 0 |  |
 | @activepieces/piece-bird | Bird | 0.0.1 | 17 | 0 |  |
-| @activepieces/piece-bitly | Bitly | 0.3.2 | 6 | 1 |  |
+| @activepieces/piece-bitly | Bitly | 0.4.0 | 7 | 1 |  |
 | @activepieces/piece-blackbaud | Blackbaud | 0.3.0 | 5 | 0 |  |
 | @activepieces/piece-bland-ai | Bland AI | 0.2.8 | 4 | 0 |  |
 | @activepieces/piece-blockscout | Blockscout | 0.1.8 | 34 | 0 |  |
@@ -161,7 +161,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-clicdata | Clicdata | 0.0.12 | 2 | 0 |  |
 | @activepieces/piece-clickfunnels | ClickFunnels | 0.2.7 | 7 | 8 |  |
 | @activepieces/piece-clicksend | ClickSend SMS | 0.3.2 | 10 | 1 |  |
-| @activepieces/piece-clickup | ClickUp | 0.10.6 | 31 | 30 |  |
+| @activepieces/piece-clickup | ClickUp | 0.11.0 | 31 | 29 |  |
 | @activepieces/piece-clockify | Clockify | 0.3.10 | 8 | 3 |  |
 | @activepieces/piece-clockodo | Clockodo | 0.3.1 | 42 | 2 |  |
 | @activepieces/piece-close | Close | 0.3.7 | 6 | 3 |  |
@@ -309,9 +309,9 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-google-calendar | Google Calendar | 0.15.5 | 9 | 7 |  |
 | @activepieces/piece-google-cloud-storage | Google Cloud Storage | 0.2.2 | 12 | 2 |  |
 | @activepieces/piece-google-contacts | Google Contacts | 0.6.6 | 4 | 1 |  |
-| @activepieces/piece-google-docs | Google Docs | 0.7.11 | 6 | 1 |  |
+| @activepieces/piece-google-docs | Google Docs | 0.9.0 | 6 | 1 |  |
 | @activepieces/piece-google-document-ai | Google Document AI | 0.0.7 | 2 | 0 |  |
-| @activepieces/piece-google-drive | Google Drive | 0.14.10 | 17 | 3 |  |
+| @activepieces/piece-google-drive | Google Drive | 0.15.0 | 17 | 3 |  |
 | @activepieces/piece-google-forms | Google Forms | 0.9.6 | 1 | 1 |  |
 | @activepieces/piece-google-gemini | Google Gemini | 0.5.9 | 11 | 0 |  |
 | @activepieces/piece-google-my-business | Google My Business | 0.6.6 | 7 | 1 |  |
@@ -461,13 +461,13 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-microsoft-copilot | Microsoft 365 Copilot | 0.2.9 | 3 | 0 |  |
 | @activepieces/piece-microsoft-dynamics-365-business-central | Microsoft Dynamics 365 Business Central | 0.3.6 | 6 | 1 |  |
 | @activepieces/piece-microsoft-dynamics-crm | Microsoft Dynamics CRM | 0.5.5 | 26 | 5 |  |
-| @activepieces/piece-microsoft-excel-365 | Microsoft Excel 365 | 0.16.4 | 33 | 4 |  |
+| @activepieces/piece-microsoft-excel-365 | Microsoft Excel 365 | 0.16.5 | 33 | 4 |  |
 | @activepieces/piece-microsoft-onedrive | Microsoft OneDrive | 0.7.1 | 6 | 1 |  |
 | @activepieces/piece-microsoft-onenote | Microsoft OneNote | 0.5.7 | 7 | 1 |  |
 | @activepieces/piece-microsoft-outlook | Microsoft Outlook | 0.9.2 | 12 | 3 |  |
 | @activepieces/piece-microsoft-outlook-calendar | Microsoft Outlook Calendar | 0.5.1 | 4 | 0 |  |
 | @activepieces/piece-microsoft-power-bi | Microsoft Power BI | 0.4.8 | 9 | 0 |  |
-| @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.7.1 | 16 | 8 |  |
+| @activepieces/piece-microsoft-sharepoint | Microsoft SharePoint | 0.7.2 | 16 | 8 |  |
 | @activepieces/piece-microsoft-sql-server | Microsoft SQL Server | 0.2.5 | 7 | 1 |  |
 | @activepieces/piece-microsoft-teams | Microsoft Teams | 0.10.8 | 16 | 4 |  |
 | @activepieces/piece-microsoft-teams-bot | Microsoft Teams Bot | 0.1.5 | 1 | 0 |  |
@@ -637,7 +637,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-sendfox | SendFox | 0.4.2 | 4 | 0 |  |
 | @activepieces/piece-sendgrid | SendGrid | 0.7.1 | 8 | 0 |  |
 | @activepieces/piece-sendinblue | Brevo | 0.6.5 | 7 | 8 |  |
-| @activepieces/piece-sendpulse | SendPulse | 0.2.7 | 6 | 3 |  |
+| @activepieces/piece-sendpulse | SendPulse | 0.3.0 | 11 | 3 |  |
 | @activepieces/piece-sendr | Sendr | 0.1.5 | 19 | 4 |  |
 | @activepieces/piece-sendy | Sendy | 0.1.10 | 10 | 0 |  |
 | @activepieces/piece-senja | Senja | 0.2.7 | 6 | 1 |  |
@@ -792,7 +792,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-youcanbookme | YouCanBookMe | 0.2.5 | 3 | 1 |  |
 | @activepieces/piece-youform | Youform | 0.3.1 | 1 | 1 |  |
 | @activepieces/piece-youtrack | YouTrack | 0.3.5 | 42 | 2 |  |
-| @activepieces/piece-youtube | YouTube | 0.9.10 | 9 | 1 |  |
+| @activepieces/piece-youtube | YouTube | 0.10.0 | 9 | 1 |  |
 | @activepieces/piece-zendesk | Zendesk | 0.6.3 | 18 | 10 |  |
 | @activepieces/piece-zendesk-sell | Zendesk-sell | 0.2.8 | 12 | 8 |  |
 | @activepieces/piece-zeplin | Zeplin | 0.1.5 | 6 | 2 |  |
