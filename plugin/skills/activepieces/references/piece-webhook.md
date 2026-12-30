@@ -73,16 +73,18 @@ For webhooks called by an external system that signs requests:
 
 ## Runtime payload
 
-`{{ trigger.output.body }}` is the full POST body as parsed JSON (or `{}` for empty/non-JSON requests); the raw text is `{{ trigger.output.rawBody }}`. Write `trigger.output.body`: in steps added with `ADD_ACTION`, `{{ trigger.body }}` renders `""`. Headers are available at `{{ trigger.output.headers }}`. Query string params at `{{ trigger.output.queryParams }}`. Hegl's `DispatchFlowTriggerJob` sends a body of the form `{ flow_trigger_id, trigger, inputs }` — `flow_trigger_id` is what step_1's `startFlowRun` mutation needs as `flowTriggerId`.
+`{{ trigger.output.body }}` is the POST body: parsed for JSON, a string for `text/plain`, absent for an empty body with no `Content-Type`. The raw text is `{{ trigger.output.rawBody }}`. Write `trigger.output.body`: in steps added with `ADD_ACTION`, `{{ trigger.body }}` renders `""`. Headers are available at `{{ trigger.output.headers }}`. Query string params at `{{ trigger.output.queryParams }}`. Hegl's `DispatchFlowTriggerJob` sends a body of the form `{ flow_trigger_id, trigger, inputs }` — `flow_trigger_id` is what step_1's `startFlowRun` mutation needs as `flowTriggerId`.
 
 ## URL appendages
+
+AP URLs only; the platform webhook URL answers 404 to these.
 
 - `<webhook_url>/sync` — synchronous mode. The webhook caller blocks until the flow returns a response (must include a "Return Response" action). Useful for request/response style integrations.
 - `<webhook_url>/test` — fires the webhook in test mode (generates sample data without triggering the published flow).
 
 ## Platform webhook URL
 
-Answers: unknown token 404; flow not published 409 (a published version must support the trigger flow); AP 413 and 415 pass through (415: non-empty body without `Content-Type`); any other failure 502. The caller is anonymous and the body is untrusted: take the record id from it and re-read the record through the agent's connection before acting. Users can rotate the link in the dashboard ("Generate a new link"); the old URL then 404s.
+Answers: unknown token 404; flow not published 409 (a published version must support the trigger flow); AP 400 (unparseable JSON/XML), 413 (over 25 MB) and 415 (non-empty body without `Content-Type`, or a type AP cannot parse) pass through; any other failure 502. The caller is anonymous and the body is untrusted: take the record id from it and re-read the record through the agent's connection before acting. Users can rotate the link in the dashboard ("Generate a new link"); the old URL then 404s.
 
 ## Source
 
