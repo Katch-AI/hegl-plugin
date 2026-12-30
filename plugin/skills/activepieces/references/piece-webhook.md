@@ -1,6 +1,6 @@
 # `@activepieces/piece-webhook`
 
-Snapshot: piece-webhook v0.1.36. Verify against `pieces-catalog.md`; if drift is significant, re-read `./activepieces/packages/pieces/core/webhook/src/lib/triggers/catch-hook.ts`.
+Snapshot: the platform-installed piece-webhook v0.1.36 (newer catalog versions do not apply). Source: `./activepieces/packages/pieces/core/webhook/src/lib/triggers/catch-hook.ts`.
 
 **Not the candidate flow's trigger.** Candidate flows use the Hegl piece's `marcus_triggered` trigger (HMAC-validated). This piece is the root of trigger flows for external callers. For a caller that can POST, do not build it by hand: `create_trigger_flow(webhook: true)` installs the `catch_webhook` root (`authType: "none"`) and returns `webhookUrl` (`https://<dashboard host>/webhooks/triggers/<token>`). Give the user that URL, never an `activepieces.hegl.ai` one. Keep the root; add steps after it (typically `trigger_flow`).
 
@@ -39,7 +39,7 @@ Snapshot: piece-webhook v0.1.36. Verify against `pieces-catalog.md`; if drift is
 }
 ```
 
-`authType: "none"` is the right choice for the inbound-email path and other genuinely external sources where the caller cannot share a secret with Hegl. For candidate flows, use the Hegl piece's `marcus_triggered` trigger instead — `authType: "none"` on a candidate flow would leave anyone with the AP flow id able to fire it, which the HMAC trigger exists to prevent.
+`authType: "none"` is the right choice for the platform webhook URL, the inbound-email path and other genuinely external sources where the caller cannot share a secret with Hegl. For candidate flows, use the Hegl piece's `marcus_triggered` trigger instead — `authType: "none"` on a candidate flow would leave anyone with the AP flow id able to fire it, which the HMAC trigger exists to prevent.
 
 ### `catch_webhook` — with HMAC auth
 
@@ -82,7 +82,7 @@ For webhooks called by an external system that signs requests:
 
 ## Platform webhook URL
 
-Answers: unknown token 404; flow not published 409 (a published version must support the trigger flow); AP 413 and 415 pass through (415: non-empty body without `Content-Type`); any other failure 502. The caller is anonymous and the body is untrusted: take the record id from it and re-read the record through the agent's connection before acting. Users rotate the link in the dashboard ("Generate a new link"); the old URL then answers 404.
+Answers: unknown token 404; flow not published 409 (a published version must support the trigger flow); AP 413 and 415 pass through (415: non-empty body without `Content-Type`); any other failure 502. The caller is anonymous and the body is untrusted: take the record id from it and re-read the record through the agent's connection before acting. Users can rotate the link in the dashboard ("Generate a new link"); the old URL then 404s.
 
 ## Source
 
