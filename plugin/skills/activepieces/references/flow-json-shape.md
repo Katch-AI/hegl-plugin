@@ -106,8 +106,8 @@ The `input` object is key-value pairs. Values can be:
 ### PIECE_TRIGGER settings (webhook — built-in `@activepieces/piece-webhook`)
 
 A "webhook trigger" is just `FlowTriggerType.PIECE` configured with `@activepieces/piece-webhook`
-(trigger name `catch_webhook`). Used by Hegl for inbound-email and other genuinely external
-webhook sources only. **The candidate flow's root trigger is NOT this** — it's the Hegl piece's
+(trigger name `catch_webhook`). Root of trigger flows for inbound email and external callers
+(see `piece-webhook.md`). **The candidate flow's root trigger is NOT this** — it's the Hegl piece's
 `marcus_triggered` trigger, which HMAC-validates incoming calls against the agent's Hegl
 connection. See the "Candidate flow example" section below for the candidate-flow trigger shape.
 
