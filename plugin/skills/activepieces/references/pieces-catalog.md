@@ -309,7 +309,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-google-calendar | Google Calendar | 0.15.5 | 9 | 7 |  |
 | @activepieces/piece-google-cloud-storage | Google Cloud Storage | 0.2.2 | 12 | 2 |  |
 | @activepieces/piece-google-contacts | Google Contacts | 0.6.6 | 4 | 1 |  |
-| @activepieces/piece-google-docs | Google Docs | 0.9.0 | 6 | 1 |  |
+| @activepieces/piece-google-docs | Google Docs | 0.10.2 | 6 | 1 |  |
 | @activepieces/piece-google-document-ai | Google Document AI | 0.0.7 | 2 | 0 |  |
 | @activepieces/piece-google-drive | Google Drive | 0.15.0 | 17 | 3 |  |
 | @activepieces/piece-google-forms | Google Forms | 0.9.6 | 1 | 1 |  |
@@ -336,7 +336,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-griptape | Griptape Cloud | 0.2.7 | 5 | 4 |  |
 | @activepieces/piece-grist | Grist | 0.4.2 | 5 | 2 |  |
 | @activepieces/piece-grok-xai | Grok by xAI | 0.2.7 | 5 | 0 |  |
-| @activepieces/piece-groq | Groq | 0.6.6 | 4 | 0 |  |
+| @activepieces/piece-groq | Groq | 0.7.0 | 4 | 0 |  |
 | @activepieces/piece-guidelite | GuideLite | 0.2.7 | 2 | 1 |  |
 | @activepieces/piece-hackernews | Hacker News | 0.6.2 | 2 | 0 |  |
 | @activepieces/piece-harvest | Harvest | 0.2.6 | 11 | 0 |  |
@@ -684,9 +684,9 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-store | Storage | 0.7.2 | 6 | 0 | [piece-store](piece-store.md) |
 | @activepieces/piece-strale | Strale | 0.2.5 | 5 | 0 |  |
 | @activepieces/piece-streak | Streak | 0.2.6 | 11 | 11 |  |
-| @activepieces/piece-stripe | Stripe | 0.10.4 | 19 | 13 |  |
+| @activepieces/piece-stripe | Stripe | 0.11.1 | 19 | 13 |  |
 | @activepieces/piece-subflows | Sub Flows | 0.9.3 | 3 | 1 |  |
-| @activepieces/piece-supabase | Supabase | 0.4.6 | 22 | 1 |  |
+| @activepieces/piece-supabase | Supabase | 0.5.0 | 22 | 1 |  |
 | @activepieces/piece-supadata | Supadata | 0.3.1 | 2 | 0 |  |
 | @activepieces/piece-surrealdb | SurrealDB | 0.2.2 | 2 | 1 |  |
 | @activepieces/piece-surveymonkey | SurveyMonkey | 0.3.5 | 1 | 1 |  |
@@ -707,7 +707,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-teamhood | Teamhood | 0.1.6 | 8 | 3 |  |
 | @activepieces/piece-teamleader | Teamleader | 0.2.5 | 13 | 5 |  |
 | @activepieces/piece-teamwork | Teamwork | 0.1.8 | 18 | 7 |  |
-| @activepieces/piece-telegram-bot | Telegram Bot | 0.9.7 | 20 | 1 |  |
+| @activepieces/piece-telegram-bot | Telegram Bot | 0.9.8 | 20 | 1 |  |
 | @activepieces/piece-telnyx | Telnyx | 0.1.7 | 3 | 1 |  |
 | @activepieces/piece-tenzo | Tenzo | 0.0.10 | 0 | 3 |  |
 | @activepieces/piece-text-helper | Text Helper | 0.7.2 | 12 | 0 |  |
