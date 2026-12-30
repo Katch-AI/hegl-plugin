@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.93 — 2026-12-30
+
+- Merge pull request #170 from Katch-AI/sk/trigger-webhook-urls
+- docs: say Hegl, not the platform, in piece-webhook
+- docs: correct webhook body and status notes
+- docs: tighten trigger webhook wording
+- docs: teach platform trigger webhook URLs
+
 ## 0.1.92 — 2026-12-30
 
 - Refresh pieces-catalog.md
