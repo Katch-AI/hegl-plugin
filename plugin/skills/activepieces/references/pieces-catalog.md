@@ -85,7 +85,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-azure-communication-services | Azure Communication Services | 0.1.9 | 1 | 0 |  |
 | @activepieces/piece-azure-devops | Azure DevOps | 0.1.8 | 6 | 2 |  |
 | @activepieces/piece-azure-openai | Azure OpenAI | 0.3.2 | 2 | 0 |  |
-| @activepieces/piece-backblaze | Backblaze | 0.1.10 | 2 | 1 |  |
+| @activepieces/piece-backblaze | Backblaze | 0.2.0 | 2 | 1 |  |
 | @activepieces/piece-bamboohr | BambooHR | 0.3.8 | 1 | 1 |  |
 | @activepieces/piece-bannerbear | Bannerbear | 0.6.7 | 11 | 1 |  |
 | @activepieces/piece-barcode-lookup | Barcode Lookup | 0.0.11 | 1 | 0 |  |
@@ -411,7 +411,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-lever | Lever | 0.2.5 | 6 | 0 |  |
 | @activepieces/piece-lightfunnels | Lightfunnels | 0.1.8 | 10 | 2 |  |
 | @activepieces/piece-line | Line Bot | 0.3.5 | 2 | 1 |  |
-| @activepieces/piece-linear | Linear | 0.9.7 | 13 | 8 |  |
+| @activepieces/piece-linear | Linear | 0.9.8 | 13 | 8 |  |
 | @activepieces/piece-linka | Linka | 0.1.7 | 6 | 3 |  |
 | @activepieces/piece-linkedin | LinkedIn | 0.6.8 | 3 | 0 |  |
 | @activepieces/piece-linkup | Linkup | 0.1.8 | 2 | 0 |  |
@@ -548,7 +548,7 @@ The bulk of the file is one big alphabetical table — grep for the piece name. 
 | @activepieces/piece-photoroom | Photoroom | 0.2.2 | 5 | 0 |  |
 | @activepieces/piece-pinch-payments | Pinch Payments | 0.0.13 | 8 | 14 |  |
 | @activepieces/piece-pinecone | Pinecone | 0.2.8 | 8 | 0 |  |
-| @activepieces/piece-pinterest | Pinterest | 0.3.1 | 6 | 3 |  |
+| @activepieces/piece-pinterest | Pinterest | 0.4.0 | 6 | 3 |  |
 | @activepieces/piece-pipedrive | Pipedrive | 0.10.8 | 30 | 14 |  |
 | @activepieces/piece-placid | Placid | 0.3.1 | 8 | 0 |  |
 | @activepieces/piece-plausible | Plausible Analytics | 0.2.6 | 20 | 1 |  |
