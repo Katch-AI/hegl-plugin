@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.94 — 2026-12-31
+
+- Refresh pieces-catalog.md
+
 ## 0.1.93 — 2026-12-30
 
 - Merge pull request #170 from Katch-AI/sk/trigger-webhook-urls
